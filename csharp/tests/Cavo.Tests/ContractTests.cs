@@ -1,7 +1,7 @@
-using ProtoBridge.TypeGen;
+using Cavo.TypeGen;
 using Xunit;
 
-namespace ProtoBridge.Tests;
+namespace Cavo.Tests;
 
 public class ContractTests
 {

@@ -1,4 +1,4 @@
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>C# から画面へ通知を送る口。実装は WebView2 用と Web サーバー用がそれぞれ持つ</summary>
     public interface IBridgeEmitter

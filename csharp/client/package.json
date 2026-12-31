@@ -1,5 +1,5 @@
 {
-  "name": "proto-bridge-client",
+  "name": "cavo-client",
   "version": "0.0.0",
   "private": true,
   "type": "module",

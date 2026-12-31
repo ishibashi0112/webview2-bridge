@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-namespace ProtoBridge.WinForms
+namespace Cavo.WinForms
 {
     /// <summary>
     /// WebView2 と Dispatcher をつなぎ、画面を開く。
@@ -106,7 +106,7 @@ namespace ProtoBridge.WinForms
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[ProtoBridge] {ex}");
+                Debug.WriteLine($"[Cavo] {ex}");
             }
         }
 
@@ -134,7 +134,7 @@ namespace ProtoBridge.WinForms
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[ProtoBridge] {ex}"); // 窓を閉じている途中など
+                    Debug.WriteLine($"[Cavo] {ex}"); // 窓を閉じている途中など
                 }
             }));
         }

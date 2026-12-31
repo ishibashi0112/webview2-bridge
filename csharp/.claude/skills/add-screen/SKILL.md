@@ -15,7 +15,7 @@ description: 画面を 1 つ足す、または既存の画面に C# の処理を
 
 ```csharp
 using System.Threading.Tasks;
-using ProtoBridge;
+using Cavo;
 
 namespace Sample.Contract
 {

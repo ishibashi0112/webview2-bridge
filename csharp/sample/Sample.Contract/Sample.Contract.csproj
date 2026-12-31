@@ -8,12 +8,12 @@
     <!-- /// コメントを画面側の型にも写すため。コメントの付け忘れは警告にしない -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
-    <TypeGenProject>..\..\src\ProtoBridge.TypeGen\ProtoBridge.TypeGen.csproj</TypeGenProject>
-    <TypeGenDll>$(MSBuildProjectDirectory)\..\..\src\ProtoBridge.TypeGen\bin\$(Configuration)\net8.0\ProtoBridge.TypeGen.dll</TypeGenDll>
+    <TypeGenProject>..\..\src\Cavo.TypeGen\Cavo.TypeGen.csproj</TypeGenProject>
+    <TypeGenDll>$(MSBuildProjectDirectory)\..\..\src\Cavo.TypeGen\bin\$(Configuration)\net8.0\Cavo.TypeGen.dll</TypeGenDll>
     <TypeGenOutput>$(MSBuildProjectDirectory)\..\web\src\bridge.generated.ts</TypeGenOutput>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\ProtoBridge\ProtoBridge.csproj" />
+    <ProjectReference Include="..\..\src\Cavo\Cavo.csproj" />
     <!-- 参照はせず、先にビルドしておくだけ -->
     <ProjectReference Include="$(TypeGenProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" PrivateAssets="all" />
   </ItemGroup>

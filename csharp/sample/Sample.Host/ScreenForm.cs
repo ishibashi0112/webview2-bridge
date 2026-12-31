@@ -2,7 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.WinForms;
-using ProtoBridge.WinForms;
+using Cavo.WinForms;
 using Sample.Impl;
 
 namespace Sample.Host
@@ -30,12 +30,12 @@ namespace Sample.Host
             ClientSize = new Size(1100, 720);
             Controls.Add(_webView);
 
-            _bridge = new WebViewBridge(_webView, new WebViewBridgeOptions("ProtoBridge.Sample")
+            _bridge = new WebViewBridge(_webView, new WebViewBridgeOptions("Cavo.Sample")
             {
                 Screen = screen,
                 // 配布した exe を環境変数で別の URL に向けられないよう、開発サーバーへの接続は Debug だけ
-                DevServerUrl = IsDebugBuild ? Environment.GetEnvironmentVariable("WEBVIEW2_BRIDGE_DEV_URL") : null,
-                DevMode = IsDebugBuild || Environment.GetEnvironmentVariable("WEBVIEW2_BRIDGE_DEV") == "1",
+                DevServerUrl = IsDebugBuild ? Environment.GetEnvironmentVariable("CAVO_DEV_URL") : null,
+                DevMode = IsDebugBuild || Environment.GetEnvironmentVariable("CAVO_DEV") == "1",
             });
             Apis.Register(_bridge.Dispatcher, db, new FixedUser(user), _bridge);
             _bridge.Dispatcher.UnhandledException += (method, ex) => System.Diagnostics.Trace.TraceError($"{method}: {ex}");

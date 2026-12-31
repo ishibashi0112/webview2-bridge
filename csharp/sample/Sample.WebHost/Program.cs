@@ -1,4 +1,4 @@
-using ProtoBridge;
+using Cavo;
 using Sample.Impl;
 using Sample.WebHost;
 

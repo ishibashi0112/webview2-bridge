@@ -8,6 +8,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\ProtoBridge\ProtoBridge.csproj" />
+    <ProjectReference Include="..\Cavo\Cavo.csproj" />
   </ItemGroup>
 </Project>

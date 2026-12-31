@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>
     /// 画面からの呼び出しを、登録した C# の実装へ振り分ける。文字列を受けて文字列を返すだけで、WebView2 も HTTP も知らない。

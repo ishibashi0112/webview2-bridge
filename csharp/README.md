@@ -1,6 +1,6 @@
-# ProtoBridge（仮の名前）
+# Cavo
 
-C# と Web の技術で Windows のデスクトップアプリを作るためのフレームワークです。
+C# と Web の技術で Windows のデスクトップアプリを作るためのフレームワークです。名前は、C# の C と WebView の V を 1 本でつないだものです。
 窓は WinForms、画面は WebView2 の中の Vite + TypeScript、処理は C# で書きます。C# で interface を書くと、画面から型つきで呼べます。
 
 ```csharp
@@ -46,9 +46,9 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 | パス | 内容 | 配布 |
 |---|---|---|
-| `src/ProtoBridge` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
-| `src/ProtoBridge.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
-| `src/ProtoBridge.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
+| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
+| `src/Cavo.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
+| `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
 | `client` | 画面側の通信路（WebView2 / HTTP / モック）。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
 | `tests` | C# のテスト。画面側のテストは `client/test` | — |
@@ -75,11 +75,11 @@ sample/Sample.Host/bin/Release/net48/Sample.Host.exe             # 画面の一�
 sample/Sample.Host/bin/Release/net48/Sample.Host.exe stocktake   # 動いている exe の中に、棚卸の窓が増える
 
 # 開発中: pnpm dev を動かしたまま、画面だけ開発サーバーから読む（PowerShell）
-$env:WEBVIEW2_BRIDGE_DEV_URL = "http://localhost:5173"
+$env:CAVO_DEV_URL = "http://localhost:5173"
 dotnet run --project sample/Sample.Host
 ```
 
-Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開発者ツール）が使えます。
+Release でも `CAVO_DEV=1` を付けて起動すると、F12（開発者ツール）が使えます。
 
 ### エディター
 

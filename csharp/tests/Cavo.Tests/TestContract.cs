@@ -1,4 +1,4 @@
-namespace ProtoBridge.Tests;
+namespace Cavo.Tests;
 
 public enum Color
 {

@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Xunit;
 
-namespace ProtoBridge.Tests;
+namespace Cavo.Tests;
 
 /// <summary>JSON そのものの正しさは System.Text.Json に任せ、ここでは契約の決まりどおりに設定できているかを確かめる</summary>
 public class JsonTests

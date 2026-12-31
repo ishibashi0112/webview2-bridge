@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace ProtoBridge.TypeGen;
+namespace Cavo.TypeGen;
 
 /// <summary>C# の /// コメント（summary）。画面側のエディターにも同じ説明を出すために使う</summary>
 public sealed class DocComments

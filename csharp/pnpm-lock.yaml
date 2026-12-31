@@ -19,7 +19,7 @@ importers:
 
   sample/web:
     dependencies:
-      proto-bridge-client:
+      cavo-client:
         specifier: workspace:*
         version: link:../../client
       react:

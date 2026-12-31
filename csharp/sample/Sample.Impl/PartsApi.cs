@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using ProtoBridge;
+using Cavo;
 using Sample.Contract;
 
 namespace Sample.Impl

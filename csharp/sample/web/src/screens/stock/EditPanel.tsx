@@ -1,4 +1,4 @@
-import { errorField, isBusinessError } from "proto-bridge-client";
+import { errorField, isBusinessError } from "cavo-client";
 import { useState, type FormEvent } from "react";
 import type { Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";

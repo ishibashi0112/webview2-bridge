@@ -1,6 +1,6 @@
 using System;
 
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>
     /// 画面から呼べる API の interface に付ける。Name は画面側の名前空間（bridge.parts.search の "parts"）。

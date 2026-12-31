@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace ProtoBridge.Tests;
+namespace Cavo.Tests;
 
 public class DispatcherTests
 {

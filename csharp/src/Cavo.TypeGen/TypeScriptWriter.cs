@@ -2,7 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace ProtoBridge.TypeGen;
+namespace Cavo.TypeGen;
 
 /// <summary>契約のアセンブリ → TypeScript 1 ファイル。使える型の規則は ContractType が持つ</summary>
 public static class TypeScriptWriter

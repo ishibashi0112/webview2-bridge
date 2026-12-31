@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>
     /// JSON の読み書き。中身は Microsoft の System.Text.Json で、ここでは契約（ContractType）に合わせた設定だけをする。

@@ -12,7 +12,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\ProtoBridge\ProtoBridge.csproj" />
-    <ProjectReference Include="..\..\src\ProtoBridge.TypeGen\ProtoBridge.TypeGen.csproj" />
+    <ProjectReference Include="..\..\src\Cavo\Cavo.csproj" />
+    <ProjectReference Include="..\..\src\Cavo.TypeGen\Cavo.TypeGen.csproj" />
   </ItemGroup>
 </Project>

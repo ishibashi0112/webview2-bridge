@@ -1,6 +1,6 @@
 using System;
 
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>画面へ返すエラーの番号。JSON-RPC 2.0 の標準 + アプリ用（-32000 以下）</summary>
     public static class BridgeErrorCodes

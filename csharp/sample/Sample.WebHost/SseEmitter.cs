@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
-using ProtoBridge;
+using Cavo;
 
 namespace Sample.WebHost;
 

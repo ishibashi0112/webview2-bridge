@@ -1,11 +1,11 @@
 using System.Reflection;
 using System.Text;
-using ProtoBridge;
-using ProtoBridge.TypeGen;
+using Cavo;
+using Cavo.TypeGen;
 
 if (args.Length != 2)
 {
-    Console.Error.WriteLine("使い方: ProtoBridge.TypeGen <契約の DLL> <書き出す .ts>");
+    Console.Error.WriteLine("使い方: Cavo.TypeGen <契約の DLL> <書き出す .ts>");
     return 2;
 }
 
@@ -17,12 +17,12 @@ try
     if (File.Exists(outputPath) && File.ReadAllText(outputPath) == typescript) return 0;
     Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
     File.WriteAllText(outputPath, typescript, new UTF8Encoding(false));
-    Console.WriteLine($"ProtoBridge.TypeGen -> {outputPath}");
+    Console.WriteLine($"Cavo.TypeGen -> {outputPath}");
     return 0;
 }
 catch (ContractException ex)
 {
     // この形で書くと、dotnet build と、エディターのエラー一覧にビルドエラーとして出る
-    Console.Error.WriteLine($"ProtoBridge.TypeGen : error BRIDGE001: {ex.Message}");
+    Console.Error.WriteLine($"Cavo.TypeGen : error CAVO001: {ex.Message}");
     return 1;
 }

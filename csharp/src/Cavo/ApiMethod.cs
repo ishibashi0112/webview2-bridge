@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 
-namespace ProtoBridge
+namespace Cavo
 {
     /// <summary>[BridgeApi] の付いた interface の 1 メソッド。振り分け（Dispatcher）と型生成（TypeGen）の両方が使う</summary>
     public sealed class ApiMethod

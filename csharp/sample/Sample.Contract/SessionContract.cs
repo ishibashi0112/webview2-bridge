@@ -1,5 +1,5 @@
 using System.Threading.Tasks;
-using ProtoBridge;
+using Cavo;
 
 namespace Sample.Contract
 {

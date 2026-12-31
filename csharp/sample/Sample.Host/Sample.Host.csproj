@@ -15,7 +15,7 @@
     <!-- .NET Framework に入っている部品。二重起動の検出（WindowsFormsApplicationBase）に使う -->
     <Reference Include="Microsoft.VisualBasic" />
     <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
-    <ProjectReference Include="..\..\src\ProtoBridge.WinForms\ProtoBridge.WinForms.csproj" />
+    <ProjectReference Include="..\..\src\Cavo.WinForms\Cavo.WinForms.csproj" />
   </ItemGroup>
   <!-- 画面のビルド結果（web/dist）を exe の隣の wwwroot へコピーする。まだ画面をビルドしていなければ何もしない -->
   <Target Name="CopyWebDist" AfterTargets="Build" Condition="Exists('$(WebDistDir)\index.html')">

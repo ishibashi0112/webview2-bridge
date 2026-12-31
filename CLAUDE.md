@@ -3,7 +3,7 @@
 
 ## ルール
 - .NET Framework 4.8 / VB.NET / Newtonsoft.Json / SDK スタイル .vbproj。C# は `csharp/` だけに書く
-- `csharp/` は C# だけの薄い版（2026-12-31〜、名前は仮）。VB 版とは独立で、下のルールとコマンドは VB 版のもの。先に `csharp/AGENTS.md` と `csharp/README.md` を読む。契約の正は C# の interface、配布物の外部パッケージは WebView2 SDK と System.Text.Json だけ（世界標準の部品は使ってよいが、足す前に利用者に確認する）、`csharp/client` は UI ライブラリに依存させない。確認は `csharp/` で `pnpm check`
+- `csharp/` は C# だけで書くデスクトップアプリフレームワーク Cavo（2026-12-31〜）。VB 版とは独立で、下のルールとコマンドは VB 版のもの。先に `csharp/AGENTS.md` と `csharp/README.md` を読む。契約の正は C# の interface、配布物の外部パッケージは WebView2 SDK と System.Text.Json だけ（世界標準の部品は使ってよいが、足す前に利用者に確認する）、`csharp/client` は UI ライブラリに依存させない。確認は `csharp/` で `pnpm check`
 - dotnet/ 配下は netstandard2.0（Runtime, Contract）と net48（WinForms, Impl, Host）。Runtime と Contract は WebView2 に依存させない
   - 例外: `WebView2Bridge.Contract.Tests` は Mac で `dotnet test` するため net8.0（テスト専用）
 - 公開するのは gen / client / create / test（npm）。VB ランタイム（Runtime / WinForms）は gen が `vb-runtime/` に同梱して各アプリへ書き出す（NuGet は保留）。Contract / Impl / Host / contract / apps はアプリ固有で公開しない

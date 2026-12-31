@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 
-namespace ProtoBridge.WinForms
+namespace Cavo.WinForms
 {
     public sealed class WebViewBridgeOptions
     {

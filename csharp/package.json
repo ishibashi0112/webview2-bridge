@@ -1,5 +1,5 @@
 {
-  "name": "proto-bridge-workspace",
+  "name": "cavo-workspace",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.18.0",
@@ -12,6 +12,6 @@
     "build:exe": "pnpm build && dotnet build sample/Sample.Host -c Release -nologo",
     "check": "dotnet build sample/Sample.Host -v quiet -nologo && dotnet build sample/Sample.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter proto-bridge-client test && dotnet test tests/ProtoBridge.Tests -nologo"
+    "test": "pnpm --filter cavo-client test && dotnet test tests/Cavo.Tests -nologo"
   }
 }

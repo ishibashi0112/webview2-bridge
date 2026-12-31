@@ -1,4 +1,4 @@
-import { businessError, type MockApi, type MockEmit } from "proto-bridge-client";
+import { businessError, type MockApi, type MockEmit } from "cavo-client";
 import type { BridgeApi, BridgeEvents, Part, PartStatus } from "./bridge.generated.ts";
 
 const userName = "山田 太郎";
