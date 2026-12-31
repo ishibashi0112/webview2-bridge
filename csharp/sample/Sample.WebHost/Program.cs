@@ -9,9 +9,7 @@ dispatcher.UnhandledException += (method, ex) => app.Logger.LogError(ex, "{Metho
 
 var db = new SampleDatabase();
 var user = new FixedUser(db.FindUser("1001")!); // 見本なのでいつも同じ人。認証を足したら、HttpContext.User から読む ICurrentUser に替える
-dispatcher.Register(new SessionApi(user));
-dispatcher.Register(new PartsApi(db, user));
-dispatcher.Register(new StocktakeApi(db, events));
+Apis.Register(dispatcher, db, user, events);
 
 // 画面側の httpTransport と対になる形: parts.search → POST /api/parts/search
 app.MapPost("/api/{api}/{method}", async (string api, string method, HttpRequest request) =>

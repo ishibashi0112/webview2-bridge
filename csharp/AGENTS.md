@@ -1,0 +1,46 @@
+# AI が開発するときの決まり
+
+WinForms の窓に WebView2 を置き、画面は React、処理は C# で書く社内アプリです。
+間をつなぐ土台 ProtoBridge は独自のもので、学習データにはありません。**推測で書かず、下の表の文書を読んでから書いてください。**
+
+```
+sample/
+  Sample.Contract/     契約。画面と C# の約束。ここが唯一の正
+  Sample.Impl/         業務の処理（C#）。API の一覧は Apis.cs
+  Sample.Host/         exe の窓と起動。ふだんは触らない
+  Sample.WebHost/      同じ処理を Web サーバーで動かす。ふだんは触らない
+  web/src/screens/     画面。1 画面 1 フォルダ。一覧は index.ts
+  web/src/shared/      画面どうしで使い回す部品
+  web/src/mock.ts      C# なしで画面を動かす仮のデータ
+src/、client/          土台。アプリの都合で変えない
+```
+
+## 作業の前に読むもの
+
+| 作業 | 文書 |
+|---|---|
+| 画面を足す、画面に機能を足す | `.claude/skills/add-screen/SKILL.md` |
+| VB.NET の画面を移す | `.claude/skills/migrate-vb-screen/SKILL.md` |
+| 契約を書く、変える | `docs/contract.md` |
+| エラー、時間のかかる処理、ダイアログ、通知 | `docs/calls.md` |
+| exe の起動、ログインしている人 | `docs/launch.md` |
+
+## 必ず守ること
+
+1. **契約は C# に書く。** `bridge.generated.ts` は手で直さない。契約を変えてビルドすると作り直される
+2. **画面から C# を呼ぶのは `bridge` だけ。** `fetch`、`window.chrome.webview`、`AddHostObjectToScript` を使わない
+3. **判断は C# に置く。** 計算、入力の確認、権限は `Sample.Impl`。画面は表示と入力だけを受け持つ
+4. **利用者に見せるエラーは `BusinessException`。** 想定外の例外は握りつぶさず、そのまま投げる
+5. **誰の操作かは `ICurrentUser` から取る。** 社員番号や権限を画面から受け取らない
+6. **`Sample.Contract` と `Sample.Impl` は WinForms、WebView2、ASP.NET Core を参照しない。** Web アプリへ移れる形を保つため
+7. **実装は同時に呼ばれる。** 実装クラスのフィールドに途中の状態を持たせない
+8. **業務のデータを `localStorage` などブラウザの中に保存しない**
+9. **外部のパッケージを足す前に、人に確認する。** npm も NuGet も同じ
+10. 操作する要素と確かめたい要素に `data-testid="<画面>-<役割>"` を付ける
+
+## 終わる前に確かめること
+
+- `pnpm check` を通す（C# のビルド、型チェック、テスト）
+- 画面を変えたら、`pnpm dev` で開いて実際に操作する（`http://localhost:5173/?screen=画面の名前`）
+- C# の処理を変えたら、`pnpm server` と `pnpm dev:http` で本物の C# につないで操作する
+- exe の起動は Windows でしか確かめられない。確かめていないことは、そう伝える

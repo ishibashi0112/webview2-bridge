@@ -446,6 +446,10 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 窓（`ScreenForm`）は全画面で共通。タイトルは画面の `document.title` に合わせ、画面の一覧は `web/src/screens/index.ts` の 1 か所だけに持つ。画面は動的 import なので、開いた画面のコードだけが読み込まれる
   - メモリの目安（Linux の Chromium、見本の画面、ブラウザ部分の PSS。WebView2 の実測ではない）: 1 画面 約 210 MB、5 画面を別々のブラウザ 約 560 MB、5 画面を 1 つのブラウザ 約 360 MB
 - **ログインしている人は C# の `ICurrentUser` だけが知る**。画面からは受け取らない（書き換えられるため）。exe は窓ごとに固定、Web サーバーではリクエストごと。引数の社員番号は打ち替えられるので、本番は Windows のログオン名か、メニューが DB に書く使い捨ての番号にする（`csharp/README.md`）。今のランチャーが何を渡しているかは未確認
+- **目的の再確認（2026-12-31、利用者）**: VB.NET + WinForms からの移り先として、C# の処理と Web の画面を分けたアプリの骨組みを作る。自分だけでなくほかの人も使え、AI がこの骨組みの流儀で開発できるように、手引きやスキルを同梱する（Next.js のように）。範囲は 2 段階: (1) 会社の PC で見本を動かし、実在の 1 画面を置き換えて社内に見せる、(2) 新しいアプリを 1 コマンドで作れるようにし（手引きも同梱）、作者以外の人が手引きと AI だけで 1 画面作れるようにする。ログイン方式やランチャー、残りの画面の移行は、骨組みを使う各アプリの話として含めない
+- **AI 向けの手引き**: 毎回読ませる決まりは `csharp/AGENTS.md`（`CLAUDE.md` は `@AGENTS.md` で読み込むだけ）、詳しい決まりは `csharp/docs/`、手順の長い作業だけを `csharp/.claude/skills/`（`add-screen`、`migrate-vb-screen`）に置く。Next.js 16.5 の説明書にある分け方（知識は同梱の説明書と AGENTS.md、スキルは手順のある作業）にならった。人向けと AI 向けに同じ内容を 2 つ書かない
+  - `add-screen` のとおりに入庫の画面を試しに足し、モックと本物の C# の両方で動くことを確かめた（試作はコミットしていない）。書き忘れは、モックは型チェック、API の登録は起動時のエラーで見つかる。`migrate-vb-screen` の VB の挙動は、VB のコンパイラーで動かして確かめた
+  - API の登録は `Sample.Impl/Apis.cs` の 1 か所にした（exe と Web サーバーで共通）。変更後の確認は `pnpm check` の 1 コマンド
 - 入れていないもの: 画面から別の画面を開く機能、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
 - 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 62 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
 - .NET Framework 4.8 用にビルドした契約・実装・Dispatcher・System.Text.Json は Mono 6.8 で動かし、上の WebView2 相当の操作が通った（Mono は 4.8 の互換実装で、本物の 4.8 ではない）。1 万件の一覧（1.4 MB）で書く 20 ms 台 / 読む 50〜60 ms

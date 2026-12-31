@@ -9,6 +9,7 @@
     "dev:http": "pnpm --filter sample-web dev:http",
     "server": "dotnet run --project sample/Sample.WebHost",
     "build": "pnpm --filter sample-web build",
+    "check": "dotnet build ProtoBridge.sln -v quiet -nologo && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter proto-bridge-client test && dotnet test tests/ProtoBridge.Tests -nologo"
   }
