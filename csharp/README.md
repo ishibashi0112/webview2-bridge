@@ -1,4 +1,9 @@
-# Cavo
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cavo-wordmark-dark.svg">
+    <img src="assets/cavo-wordmark.svg" alt="Cavo" width="236" height="66">
+  </picture>
+</h1>
 
 C# と Web の技術で Windows のデスクトップアプリを作るためのフレームワークです。名前は、C# の C と WebView の V を 1 本でつないだものです。
 窓は WinForms、画面は WebView2 の中の Vite + TypeScript、処理は C# で書きます。C# で interface を書くと、画面から型つきで呼べます。
