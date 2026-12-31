@@ -3,7 +3,7 @@ using ProtoBridge;
 
 namespace Sample.Contract
 {
-    /// <summary>ログインしている人</summary>
+    /// <summary>操作している人</summary>
     [BridgeApi("session")]
     public interface ISessionApi
     {

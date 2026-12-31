@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { bridge } from "../bridge.ts";
 
-/** 画面の見出しと、ログインしている人の名前 */
+/** 画面の見出しと、操作している人の名前 */
 export function Header({ title }: { title: string }) {
   const [userName, setUserName] = useState("");
 
@@ -12,9 +12,12 @@ export function Header({ title }: { title: string }) {
   return (
     <header>
       <h1>{title}</h1>
-      <span className="user" data-testid="header-user">
-        {userName}
-      </span>
+      <nav>
+        <span className="user" data-testid="header-user">
+          {userName}
+        </span>
+        <a href="?">画面の一覧</a>
+      </nav>
     </header>
   );
 }

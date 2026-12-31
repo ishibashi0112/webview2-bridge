@@ -1,6 +1,6 @@
 ---
 name: migrate-vb-screen
-description: 既存の VB.NET + WinForms の画面を、C# の処理と React の画面に移すときの手順。元の画面の機能を書き出して人に確認し、処理と画面に分けて作り、元と同じ結果になるかを確かめる。
+description: 既存の VB.NET + WinForms の画面を、csharp/ のフレームワーク（C# の処理と React の画面）に移すときの手順。元の画面の機能を書き出して人に確認し、処理と画面に分けて作り、元と同じ結果になるかを確かめる。
 ---
 
 # VB.NET の画面を移す
@@ -26,12 +26,12 @@ description: 既存の VB.NET + WinForms の画面を、C# の処理と React �
 
 | 元のコード | 移す先 |
 |---|---|
-| SQL、計算、入力の確認、権限 | `Sample.Impl` |
-| 表示、入力、並べ替え、キー操作 | `web/src/screens/` |
-| ファイル選択、印刷、機器 | `Sample.Impl` に interface、`Sample.Host` に実装（`docs/calls.md`） |
-| 引数で受け取っていたログイン情報 | `ICurrentUser`（`docs/launch.md`） |
+| SQL、計算、入力の確認、権限 | `csharp/sample/Sample.Impl` |
+| 表示、入力、並べ替え、キー操作 | `csharp/sample/web/src/screens/` |
+| ファイル選択、印刷、機器 | `csharp/sample/Sample.Impl` に interface、`csharp/sample/Sample.Host` に実装（`csharp/docs/calls.md`） |
+| 引数で受け取っていたログイン情報 | `ICurrentUser`（`csharp/docs/launch.md`） |
 
-作る順番は `.claude/skills/add-screen/SKILL.md` のとおりです。
+作る順番は `csharp/.claude/skills/add-screen/SKILL.md` のとおりです。
 
 ## 3. VB から C# へ移すときの落とし穴
 

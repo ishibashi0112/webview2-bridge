@@ -1,6 +1,6 @@
 import { screens } from "./screens/index.ts";
 
-/** 画面の名前が無いか、間違っているときに出す一覧。ブラウザで開発するときの入口にもなる */
+/** 画面の一覧。画面の名前を付けずに起動したときの入口 */
 export function Menu() {
   return (
     <div className="app">

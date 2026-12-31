@@ -1,10 +1,10 @@
 # ProtoBridge（仮の名前）
 
-WinForms（C# / .NET Framework 4.8）の窓に WebView2 を置き、画面を Vite + TypeScript で書くための薄い土台です。
-C# で interface を書くと、画面から型付きで呼べます。
+C# と Web の技術で Windows のデスクトップアプリを作るためのフレームワークです。
+窓は WinForms、画面は WebView2 の中の Vite + TypeScript、処理は C# で書きます。C# で interface を書くと、画面から型つきで呼べます。
 
 ```csharp
-// C#: 約束を書く（sample/Sample.Contract）
+// C#: 契約を書く（sample/Sample.Contract）
 [BridgeApi("parts")]
 public interface IPartsApi
 {
@@ -16,6 +16,12 @@ public interface IPartsApi
 // 画面: ビルドすると型ができているので、そのまま呼べる
 const { items } = await bridge.parts.search({ keyword: "軸受" });
 ```
+
+- **処理と画面が分かれる**: 画面は表示と入力だけ、判断は C#。画面だけをブラウザで開発でき、Web のテストの道具もそのまま使える
+- **利用者の PC に何も入れなくてよい**: Windows 11 に入っている .NET Framework 4.8 と WebView2 ランタイムで動く
+- **画面のライブラリを選べる**: 見本は React。SolidJS などにも替えられる
+- **あとから Web アプリにしやすい**: 画面と処理を分けてあるので、移すときの作り直しが少なく済む
+- **AI に任せやすい**: 守る決まりと手順（`AGENTS.md`、スキル）を同梱している
 
 ## 外部への依存
 
@@ -30,7 +36,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 | 開発 PC だけ | Vite、TypeScript、xunit、.NET 8 以降の SDK | 配布物には入らない |
 
 - **自作しているもの**: 呼び出しの振り分け（`Dispatcher.cs`）、TypeScript の型の生成（`TypeGen`）、画面側の通信路（`client/`）
-- **zod を使わない**のは、依存を減らすためというより、約束を C# と zod の 2 か所に書かないためです。画面から来た値の確認は C# がします。
+- **zod を使わない**のは、依存を減らすためというより、契約を C# と zod の 2 か所に書かないためです。画面から来た値の確認は C# がします。
   入力フォームの検証に zod を使いたければ、アプリ側で足しても土台には影響しません
 - **既知の脆弱性**が使っているパッケージに見つかると、`dotnet build` が警告を出します（`NuGetAuditMode`）。
   `System.Text.Json` の版は、長期サポートの .NET 10（2028 年 11 月まで）に合わせています
@@ -41,7 +47,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 |---|---|---|
 | `src/ProtoBridge` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
 | `src/ProtoBridge.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
-| `src/ProtoBridge.TypeGen` | C# の約束 → TypeScript の型 | 開発 PC だけ |
+| `src/ProtoBridge.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
 | `client` | 画面側の通信路（WebView2 / HTTP / モック）。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
 | `tests` | C# のテスト。画面側のテストは `client/test` | — |
@@ -66,12 +72,12 @@ exe（実行は Windows だけ。ビルドは Mac / Linux でもできる）:
 # 配る形: 画面をビルドしてから exe をビルドすると、exe の隣の wwwroot に入る
 pnpm build
 dotnet build ProtoBridge.sln -c Release
-sample/Sample.Host/bin/Release/net48/Sample.Host.exe stock --user 1001
-sample/Sample.Host/bin/Release/net48/Sample.Host.exe stocktake --user 1001   # 動いている exe の中に 2 つ目の窓が開く
+sample/Sample.Host/bin/Release/net48/Sample.Host.exe             # 画面の一覧が開く
+sample/Sample.Host/bin/Release/net48/Sample.Host.exe stocktake   # 動いている exe の中に、棚卸の窓が増える
 
 # 開発中: pnpm dev を動かしたまま、画面だけ開発サーバーから読む（PowerShell）
 $env:WEBVIEW2_BRIDGE_DEV_URL = "http://localhost:5173"
-dotnet run --project sample/Sample.Host -- stock --user 1001
+dotnet run --project sample/Sample.Host
 ```
 
 Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開発者ツール）が使えます。
@@ -81,10 +87,9 @@ Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開�
 | やりたいこと | 読むもの |
 |---|---|
 | 画面や機能を足す | [.claude/skills/add-screen/SKILL.md](.claude/skills/add-screen/SKILL.md) |
-| VB.NET の画面を移す | [.claude/skills/migrate-vb-screen/SKILL.md](.claude/skills/migrate-vb-screen/SKILL.md) |
 | 契約の書き方、使える型 | [docs/contract.md](docs/contract.md) |
 | エラー、スレッド、通知 | [docs/calls.md](docs/calls.md) |
-| exe の起動、複数の画面、ログインしている人 | [docs/launch.md](docs/launch.md) |
+| exe の起動、複数の窓、操作している人 | [docs/launch.md](docs/launch.md) |
 
 **AI に頼むとき**は、このフォルダを開いて「在庫の入庫画面を足して」のように頼むだけで済みます。
 [AGENTS.md](AGENTS.md) に守る決まりがあり、AI はそこから上の説明書と手順を読みます。Claude Code は `CLAUDE.md` 経由で同じものを読みます。
@@ -96,11 +101,13 @@ Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開�
 `client/`、`bridge.generated.ts`、`bridge.ts`、`mock.ts` は React を使っていないので、画面のライブラリを替えてもそのまま使えます。
 2026-12-31 に SolidJS 2.0.6 の画面から、これらのファイルを無変更で使えることを確かめました。
 
-## Web アプリへ移る
+## あとから Web アプリにするとき
 
-`sample/Sample.WebHost` がその形です。exe と同じ `Sample.Impl` を ASP.NET Core で動かします。画面側は、通信路を `httpTransport` にするだけです。
+デスクトップアプリのためのフレームワークですが、画面と処理が窓に依存しないので、Web アプリへの移行は比較的簡単です。
+`sample/Sample.WebHost` がその形で、exe と同じ `Sample.Impl` を ASP.NET Core で動かします。画面側は通信路を `httpTransport` に替えるだけです。
 
-移るときに足りないのは次の 3 つです。
+本番で使うには、次の 3 つを足します。
+
 - 利用者の認証（この見本はいつも同じ人になる）。`ICurrentUser` をリクエストごとの人を返すものに替える
 - 通知を、頼んだ人だけに送る仕組み（この見本は全員に送る）
 - .NET Framework 専用の DB ドライバーを使っている場合は、新しい .NET 用への入れ替え

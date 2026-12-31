@@ -26,9 +26,9 @@ namespace Sample.Host
     }
 
     /// <summary>
-    /// 1 つの exe で複数の画面を開く。メニューから画面ごとに起動されても、動いている exe があればその中に窓を足す。
-    /// 画面ごとに exe を動かすより、WebView2 のメモリが少なくて済む。
-    /// 二重起動の検出と引数の受け渡しは、.NET Framework に入っている部品（VB の「単一インスタンス」と同じもの）に任せる。
+    /// 1 つの exe で複数の画面を開く。もう一度起動されたら、動いている exe の中に窓を足す。
+    /// exe をいくつも動かすより、WebView2 のメモリが少なくて済む。
+    /// 二重起動の検出と引数の受け渡しは、.NET Framework に入っている部品に任せる（名前空間は VisualBasic だが、C# からも使える）。
     /// </summary>
     internal sealed class SampleApplication : WindowsFormsApplicationBase
     {
@@ -57,14 +57,14 @@ namespace Sample.Host
             window.Activate();
         }
 
-        /// <summary>同じ人が同じ画面を開いていれば、その窓を返す。引数が正しくなければ、知らせて null を返す</summary>
+        /// <summary>同じ人が同じ画面を開いていれば、その窓を返す。利用者が見つからなければ、知らせて null を返す</summary>
         private ScreenForm? CreateWindow(IReadOnlyList<string> args)
         {
             var launch = LaunchArguments.Parse(args);
-            var user = launch == null ? null : _db.FindUser(launch.UserId);
-            if (launch == null || user == null)
+            var user = _db.FindUser(launch.UserId ?? "1001"); // 見本なので、指定が無ければいつも同じ人
+            if (user == null)
             {
-                ShowError("メニューから開いてください。\n\n起動の例: Sample.Host.exe stock --user 1001");
+                ShowError($"利用者 {launch.UserId} は登録されていません。");
                 return null;
             }
 

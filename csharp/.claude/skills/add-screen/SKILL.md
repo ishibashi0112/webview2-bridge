@@ -59,7 +59,7 @@ namespace Sample.Contract
 
 ## 5. 画面の一覧に足す
 
-`sample/web/src/screens/index.ts` に 1 行足します。キーは、メニューから渡される画面の名前です。
+`sample/web/src/screens/index.ts` に 1 行足します。キーが画面の名前になり、起動の引数と URL の `?screen=` に使います。
 
 ```ts
 receiving: { title: "入庫", load: () => import("./receiving/ReceivingScreen.tsx") },
@@ -72,4 +72,4 @@ receiving: { title: "入庫", load: () => import("./receiving/ReceivingScreen.ts
 1. `pnpm check` を通す
 2. `pnpm dev` を動かし、`http://localhost:5173/?screen=receiving` を開いて操作する。うまくいく場合と、業務エラーになる場合の両方を試す
 3. `pnpm server` と `pnpm dev:http` を動かし、本物の C# につないで同じ操作をする
-4. exe は Windows で `Sample.Host.exe receiving --user 1001`。確かめられない環境なら、未確認だと伝える
+4. exe は Windows で `Sample.Host.exe receiving`。確かめられない環境なら、未確認だと伝える

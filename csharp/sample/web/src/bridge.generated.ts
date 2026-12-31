@@ -68,7 +68,7 @@ export interface BridgeApi {
     /** 在庫数と備考を保存し、保存後の部品を返す */
     save(request: SavePartRequest): Promise<Part>;
   };
-  /** ログインしている人 */
+  /** 操作している人 */
   session: {
     get(): Promise<SessionResponse>;
   };

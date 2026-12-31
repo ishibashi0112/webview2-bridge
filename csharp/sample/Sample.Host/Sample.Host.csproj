@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- 社員の PC で動く exe。窓と WebView2 だけを持つ -->
+  <!-- 利用者に配る exe。窓と WebView2 だけを持つ -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net48</TargetFramework>

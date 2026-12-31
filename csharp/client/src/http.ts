@@ -6,7 +6,7 @@ export interface HttpOptions {
 }
 
 /**
- * Web サーバーに置いた同じ C# を呼ぶ通信路。Web アプリに移るときは、WebView2 用の代わりにこれを渡すだけでよい。
+ * Web サーバーに置いた同じ C# を呼ぶ通信路。Web アプリにするときは、WebView2 用の代わりにこれを渡すだけでよい。
  * 通知は Server-Sent Events（ブラウザ標準の EventSource。切れたら自動でつなぎ直す）で受ける。
  */
 export function httpTransport({ baseUrl }: HttpOptions): Transport {

@@ -1,7 +1,7 @@
 # AI が開発するときの決まり
 
-WinForms の窓に WebView2 を置き、画面は React、処理は C# で書く社内アプリです。
-間をつなぐ土台 ProtoBridge は独自のもので、学習データにはありません。**推測で書かず、下の表の文書を読んでから書いてください。**
+ProtoBridge で作った Windows のデスクトップアプリです。窓は WinForms、画面は WebView2 の中の React、処理は C# で書きます。
+ProtoBridge は新しいフレームワークで、学習データにはありません。**推測で書かず、下の表の文書を読んでから書いてください。**
 
 ```
 sample/
@@ -12,7 +12,7 @@ sample/
   web/src/screens/     画面。1 画面 1 フォルダ。一覧は index.ts
   web/src/shared/      画面どうしで使い回す部品
   web/src/mock.ts      C# なしで画面を動かす仮のデータ
-src/、client/          土台。アプリの都合で変えない
+src/、client/          フレームワーク本体。アプリの都合で変えない
 ```
 
 ## 作業の前に読むもの
@@ -20,10 +20,9 @@ src/、client/          土台。アプリの都合で変えない
 | 作業 | 文書 |
 |---|---|
 | 画面を足す、画面に機能を足す | `.claude/skills/add-screen/SKILL.md` |
-| VB.NET の画面を移す | `.claude/skills/migrate-vb-screen/SKILL.md` |
 | 契約を書く、変える | `docs/contract.md` |
 | エラー、時間のかかる処理、ダイアログ、通知 | `docs/calls.md` |
-| exe の起動、ログインしている人 | `docs/launch.md` |
+| exe の起動、複数の窓、操作している人 | `docs/launch.md` |
 
 ## 必ず守ること
 
@@ -31,8 +30,8 @@ src/、client/          土台。アプリの都合で変えない
 2. **画面から C# を呼ぶのは `bridge` だけ。** `fetch`、`window.chrome.webview`、`AddHostObjectToScript` を使わない
 3. **判断は C# に置く。** 計算、入力の確認、権限は `Sample.Impl`。画面は表示と入力だけを受け持つ
 4. **利用者に見せるエラーは `BusinessException`。** 想定外の例外は握りつぶさず、そのまま投げる
-5. **誰の操作かは `ICurrentUser` から取る。** 社員番号や権限を画面から受け取らない
-6. **`Sample.Contract` と `Sample.Impl` は WinForms、WebView2、ASP.NET Core を参照しない。** Web アプリへ移れる形を保つため
+5. **誰の操作かは `ICurrentUser` から取る。** 利用者の番号や権限を画面から受け取らない
+6. **`Sample.Contract` と `Sample.Impl` は WinForms、WebView2、ASP.NET Core を参照しない。** Web アプリにもできる形を保つため
 7. **実装は同時に呼ばれる。** 実装クラスのフィールドに途中の状態を持たせない
 8. **業務のデータを `localStorage` などブラウザの中に保存しない**
 9. **外部のパッケージを足す前に、人に確認する。** npm も NuGet も同じ
