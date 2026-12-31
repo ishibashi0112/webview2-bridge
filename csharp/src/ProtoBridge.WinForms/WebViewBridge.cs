@@ -27,7 +27,7 @@ namespace ProtoBridge.WinForms
         {
             _webView = webView ?? throw new ArgumentNullException(nameof(webView));
             _options = options ?? throw new ArgumentNullException(nameof(options));
-            _startUrl = string.IsNullOrWhiteSpace(options.DevServerUrl) ? LocalStartUrl(options.WebRoot) : new Uri(options.DevServerUrl);
+            _startUrl = StartUrl(options);
             Dispatcher = new Dispatcher { IncludeExceptionDetails = options.DevMode };
         }
 
@@ -151,14 +151,15 @@ namespace ProtoBridge.WinForms
             Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
         }
 
-        /// <summary>
-        /// 入れ替えた後に WebView2 のキャッシュから古い画面が出ないよう、index.html の更新日時を付ける
-        /// （js / css は Vite がファイル名に内容のハッシュを付けるので、index.html さえ新しければよい）
-        /// </summary>
-        private static Uri LocalStartUrl(string webRoot)
+        private static Uri StartUrl(WebViewBridgeOptions options)
         {
-            var stamp = File.GetLastWriteTimeUtc(Path.Combine(webRoot, "index.html")).Ticks.ToString(CultureInfo.InvariantCulture);
-            return new Uri($"https://{VirtualHost}/index.html?v={stamp}");
+            var screen = string.IsNullOrEmpty(options.Screen) ? "" : "screen=" + Uri.EscapeDataString(options.Screen);
+            if (!string.IsNullOrWhiteSpace(options.DevServerUrl)) return new UriBuilder(options.DevServerUrl) { Query = screen }.Uri;
+
+            // 入れ替えた後に WebView2 のキャッシュから古い画面が出ないよう、index.html の更新日時を付ける
+            // （js / css は Vite がファイル名に内容のハッシュを付けるので、index.html さえ新しければよい）
+            var stamp = File.GetLastWriteTimeUtc(Path.Combine(options.WebRoot, "index.html")).Ticks.ToString(CultureInfo.InvariantCulture);
+            return new Uri($"https://{VirtualHost}/index.html?v={stamp}&{screen}");
         }
     }
 }

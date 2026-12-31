@@ -18,6 +18,8 @@ export interface Part {
   note?: string;
   /** 最終更新 */
   updatedAt: IsoDateTime;
+  /** 最終更新者 */
+  updatedBy: string;
 }
 
 export const PartStatus = ["InStock", "Low", "OutOfStock"] as const;
@@ -37,6 +39,10 @@ export interface SearchPartsRequest {
 
 export interface SearchPartsResponse {
   items: Part[];
+}
+
+export interface SessionResponse {
+  userName: string;
 }
 
 /** 棚卸の進み具合 */
@@ -61,8 +67,15 @@ export interface BridgeApi {
     search(request: SearchPartsRequest): Promise<SearchPartsResponse>;
     /** 在庫数と備考を保存し、保存後の部品を返す */
     save(request: SavePartRequest): Promise<Part>;
-    /** 全部品を棚卸する。途中の進み具合は stocktakeProgress で届く */
-    stocktake(): Promise<StocktakeResponse>;
+  };
+  /** ログインしている人 */
+  session: {
+    get(): Promise<SessionResponse>;
+  };
+  /** 棚卸 */
+  stocktake: {
+    /** 全部品を数える。途中の進み具合は stocktakeProgress で届く */
+    run(): Promise<StocktakeResponse>;
   };
 }
 
@@ -88,7 +101,12 @@ export function createBridge(transport: Transport): Bridge {
     parts: {
       search: (request) => transport.call("parts.search", request) as Promise<SearchPartsResponse>,
       save: (request) => transport.call("parts.save", request) as Promise<Part>,
-      stocktake: () => transport.call("parts.stocktake") as Promise<StocktakeResponse>,
+    },
+    session: {
+      get: () => transport.call("session.get") as Promise<SessionResponse>,
+    },
+    stocktake: {
+      run: () => transport.call("stocktake.run") as Promise<StocktakeResponse>,
     },
     on: (event, handler) => transport.on(event, handler as (payload: unknown) => void),
   };

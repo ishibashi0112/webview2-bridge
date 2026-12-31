@@ -1,7 +1,9 @@
 import { businessError, type MockApi, type MockEmit } from "proto-bridge-client";
 import type { BridgeApi, BridgeEvents, Part, PartStatus } from "./bridge.generated.ts";
 
-/** C# なしで画面を動かすための仮のデータ。Sample.Impl/PartsApi.cs と同じ振る舞いにしておく */
+const userName = "山田 太郎";
+
+/** C# なしで画面を動かすための仮のデータ。Sample.Impl と同じ振る舞いにしておく */
 export function createMock(emit: MockEmit<BridgeEvents>): MockApi<BridgeApi> {
   const parts: Part[] = [
     part("BR-6204", "深溝玉軸受 6204", 128, 480),
@@ -11,6 +13,9 @@ export function createMock(emit: MockEmit<BridgeEvents>): MockApi<BridgeApi> {
   ];
 
   return {
+    session: {
+      get: () => ({ userName }),
+    },
     parts: {
       search({ keyword = "", status }) {
         const word = keyword.trim().toLowerCase();
@@ -21,9 +26,11 @@ export function createMock(emit: MockEmit<BridgeEvents>): MockApi<BridgeApi> {
         if (qty < 0) throw businessError("在庫数は 0 以上で入力してください", "qty");
         const target = parts.find((p) => p.partNo === partNo);
         if (!target) throw businessError(`品番 ${partNo} は登録されていません`, "partNo");
-        return Object.assign(target, { qty, note: note?.trim() || undefined, status: statusOf(qty), updatedAt: new Date().toISOString() });
+        return Object.assign(target, { qty, note: note?.trim() || undefined, status: statusOf(qty), updatedAt: new Date().toISOString(), updatedBy: userName });
       },
-      async stocktake() {
+    },
+    stocktake: {
+      async run() {
         for (const [i, p] of parts.entries()) {
           await new Promise((resolve) => setTimeout(resolve, 250));
           emit("stocktakeProgress", { percent: Math.floor(((i + 1) * 100) / parts.length), partNo: p.partNo });
@@ -39,5 +46,5 @@ function statusOf(qty: number): PartStatus {
 }
 
 function part(partNo: string, name: string, qty: number, unitPrice: number, note?: string): Part {
-  return { partNo, name, qty, unitPrice, status: statusOf(qty), note, updatedAt: "2026-12-01T09:00:00" };
+  return { partNo, name, qty, unitPrice, status: statusOf(qty), note, updatedAt: "2026-12-01T09:00:00", updatedBy: "佐藤 花子" };
 }

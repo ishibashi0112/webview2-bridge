@@ -441,10 +441,15 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - 自分の画面（開始 URL と同じオリジン）以外からの呼び出しは無視し、外部へのリンクは既定のブラウザで開く。想定外の例外の内容は、開発モード以外では画面へ返さない
 - 応答待ちの時間切れは既定なし（VB 版は 30 秒）。ダイアログや重い処理を途中で失敗にしないため
 - C# には xunit のテストを書く（VB 版の「テストは TypeScript だけ」の例外。契約の規則と型生成を C# で持つため）
-- 入れていないもの: サブウィンドウ、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
+- **画面ごとに exe ではなく、業務ごとに 1 つの exe**（2026-12-31）。背景: 社内の今の構成は「メニュー（ランチャー）でログイン → 画面ごとの exe を引数つきで起動」で、WebView2 にするとメモリが増えるのを利用者が心配している。画面は `web/src/screens/<画面>/` に分け、`Host.exe <画面> --user <社員番号>` で開く。2 回目の起動は動いている exe に引数を渡して窓を足す。ランチャーと未移行の VB の画面はそのまま使えるので、1 画面ずつ移せる
+  - 二重起動の検出と引数の受け渡しは自作せず `Microsoft.VisualBasic.ApplicationServices.WindowsFormsApplicationBase`（.NET Framework に標準で入っていて、新しい .NET の WinForms にもある）。`Run` は exe のアセンブリから呼ぶ（呼び出し元のアセンブリで「同じアプリか」を決めるので、共通の DLL に入れると全アプリが 1 つに見える）
+  - 窓（`ScreenForm`）は全画面で共通。タイトルは画面の `document.title` に合わせ、画面の一覧は `web/src/screens/index.ts` の 1 か所だけに持つ。画面は動的 import なので、開いた画面のコードだけが読み込まれる
+  - メモリの目安（Linux の Chromium、見本の画面、ブラウザ部分の PSS。WebView2 の実測ではない）: 1 画面 約 210 MB、5 画面を別々のブラウザ 約 560 MB、5 画面を 1 つのブラウザ 約 360 MB
+- **ログインしている人は C# の `ICurrentUser` だけが知る**。画面からは受け取らない（書き換えられるため）。exe は窓ごとに固定、Web サーバーではリクエストごと。引数の社員番号は打ち替えられるので、本番は Windows のログオン名か、メニューが DB に書く使い捨ての番号にする（`csharp/README.md`）。今のランチャーが何を渡しているかは未確認
+- 入れていないもの: 画面から別の画面を開く機能、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
 - 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 62 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
 - .NET Framework 4.8 用にビルドした契約・実装・Dispatcher・System.Text.Json は Mono 6.8 で動かし、上の WebView2 相当の操作が通った（Mono は 4.8 の互換実装で、本物の 4.8 ではない）。1 万件の一覧（1.4 MB）で書く 20 ms 台 / 読む 50〜60 ms
-- **未確認: Windows 実機での exe の起動**（`WebViewBridge` はビルドだけ）。手順は `csharp/README.md`「動かす」
+- **未確認: Windows 実機での exe の起動**（`Sample.Host` と `WebViewBridge` はビルドだけ。2 回目の起動で窓が増えて前に出るかも含む）。手順は `csharp/README.md`「動かす」
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
 

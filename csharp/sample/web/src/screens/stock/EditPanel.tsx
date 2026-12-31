@@ -1,7 +1,7 @@
 import { errorField, isBusinessError } from "proto-bridge-client";
 import { useState, type FormEvent } from "react";
-import type { Part } from "./bridge.generated.ts";
-import { bridge } from "./bridge.ts";
+import type { Part } from "../../bridge.generated.ts";
+import { bridge } from "../../bridge.ts";
 
 interface Props {
   part: Part;
@@ -38,8 +38,9 @@ export function EditPanel({ part, onSaved, onClose }: Props) {
   return (
     <form className="panel" onSubmit={save}>
       <h2>{part.name}</h2>
-      <p className="sub">
-        {part.partNo}・最終更新 {new Date(part.updatedAt).toLocaleString("ja-JP", { dateStyle: "short", timeStyle: "short" })}
+      <p className="sub">{part.partNo}</p>
+      <p className="sub" data-testid="edit-updated">
+        最終更新 {new Date(part.updatedAt).toLocaleString("ja-JP", { dateStyle: "short", timeStyle: "short" })} {part.updatedBy}
       </p>
 
       <label htmlFor="qty">在庫数</label>

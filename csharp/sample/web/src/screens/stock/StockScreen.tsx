@@ -1,12 +1,13 @@
-import { isBusinessError } from "proto-bridge-client";
 import { useEffect, useState } from "react";
-import { PartStatus, type Part } from "./bridge.generated.ts";
-import { bridge } from "./bridge.ts";
+import { PartStatus, type Part } from "../../bridge.generated.ts";
+import { bridge } from "../../bridge.ts";
+import { Header } from "../../shared/Header.tsx";
+import { messageOf, yen } from "../../shared/text.ts";
 import { EditPanel } from "./EditPanel.tsx";
 
 const statusLabels: Record<PartStatus, string> = { InStock: "在庫あり", Low: "残りわずか", OutOfStock: "在庫切れ" };
 
-export function App() {
+export default function StockScreen() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState<PartStatus | "">("");
   const [items, setItems] = useState<Part[]>();
@@ -34,10 +35,7 @@ export function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1>部品在庫</h1>
-        <Stocktake onError={setError} />
-      </header>
+      <Header title="部品在庫" />
 
       <div className="filters">
         <input
@@ -115,50 +113,4 @@ export function App() {
       </main>
     </div>
   );
-}
-
-/** 棚卸。時間のかかる処理の進み具合を C# からの通知で受ける例 */
-function Stocktake({ onError }: { onError(message: string | undefined): void }) {
-  const [running, setRunning] = useState(false);
-  const [percent, setPercent] = useState(0);
-  const [result, setResult] = useState<string>();
-
-  // 通知は表示にだけ使い、処理中かどうかは呼び出しの結果で決める
-  // （Web サーバーでは、応答より後に届いた通知や、ほかの人の棚卸の通知も来るため）
-  useEffect(() => bridge.on("stocktakeProgress", (p) => setPercent(p.percent)), []);
-
-  async function start() {
-    setRunning(true);
-    setPercent(0);
-    setResult(undefined);
-    onError(undefined);
-    try {
-      const { count, totalAmount } = await bridge.parts.stocktake();
-      setResult(`${count} 種類、合計 ${yen(totalAmount)}`);
-    } catch (e) {
-      onError(messageOf(e));
-    } finally {
-      setRunning(false);
-    }
-  }
-
-  return (
-    <div className="stocktake">
-      {running && <progress max={100} value={percent} aria-label="棚卸の進み具合" data-testid="stocktake-progress" />}
-      {result && <span data-testid="stocktake-result">{result}</span>}
-      <button type="button" onClick={start} disabled={running} data-testid="stocktake-start">
-        {running ? "棚卸中…" : "棚卸する"}
-      </button>
-    </div>
-  );
-}
-
-function yen(value: number): string {
-  return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} 円`;
-}
-
-function messageOf(e: unknown): string {
-  if (isBusinessError(e)) return e.message;
-  console.error(e);
-  return "処理できませんでした。もう一度試しても直らないときは、管理者に連絡してください。";
 }

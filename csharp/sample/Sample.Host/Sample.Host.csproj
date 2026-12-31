@@ -12,6 +12,8 @@
     <WebDistDir>$(MSBuildProjectDirectory)\..\web\dist</WebDistDir>
   </PropertyGroup>
   <ItemGroup>
+    <!-- .NET Framework に入っている部品。二重起動の検出（WindowsFormsApplicationBase）に使う -->
+    <Reference Include="Microsoft.VisualBasic" />
     <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
     <ProjectReference Include="..\..\src\ProtoBridge.WinForms\ProtoBridge.WinForms.csproj" />
   </ItemGroup>

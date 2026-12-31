@@ -43,7 +43,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 | `src/ProtoBridge.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
 | `src/ProtoBridge.TypeGen` | C# の約束 → TypeScript の型 | 開発 PC だけ |
 | `client` | 画面側の通信路（WebView2 / HTTP / モック）。React などに依存しない | 画面に入る |
-| `sample` | 動作確認用の小さなアプリ（部品在庫） | — |
+| `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
 | `tests` | C# のテスト。画面側のテストは `client/test` | — |
 
 ## 動かす
@@ -67,11 +67,12 @@ exe（実行は Windows だけ。ビルドは Mac / Linux でもできる）:
 # 配る形: 画面をビルドしてから exe をビルドすると、exe の隣の wwwroot に入る
 pnpm build
 dotnet build ProtoBridge.sln -c Release
-sample/Sample.Host/bin/Release/net48/Sample.Host.exe
+sample/Sample.Host/bin/Release/net48/Sample.Host.exe stock --user 1001
+sample/Sample.Host/bin/Release/net48/Sample.Host.exe stocktake --user 1001   # 動いている exe の中に 2 つ目の窓が開く
 
 # 開発中: pnpm dev を動かしたまま、画面だけ開発サーバーから読む（PowerShell）
 $env:WEBVIEW2_BRIDGE_DEV_URL = "http://localhost:5173"
-dotnet run --project sample/Sample.Host
+dotnet run --project sample/Sample.Host -- stock --user 1001
 ```
 
 Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開発者ツール）が使えます。
@@ -83,7 +84,38 @@ Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開�
 3. `sample/web/src/mock.ts` に仮の動きを足す（書くまで画面の型チェックが通らない）
 4. 画面から `bridge.parts.新しいメソッド(...)` を呼ぶ
 
-新しい API の interface を作ったときは、`MainForm.cs` に `Register(new XxxApi(...))` を 1 行足します。忘れると起動時に知らせます。
+新しい API の interface を作ったときは、`ScreenForm.cs` に `Register(new XxxApi(...))` を 1 行足します。忘れると起動時に知らせます。
+
+## 画面を 1 つ足す
+
+`sample/web/src/screens/` にフォルダを作り、`screens/index.ts` に 1 行足します。exe の側（`ScreenForm.cs`）は変わりません。
+
+```
+sample/
+  Sample.Contract/   PartsContract.cs、StocktakeContract.cs …   契約。API ごとに 1 ファイル
+  Sample.Impl/       PartsApi.cs、StocktakeApi.cs …             業務の処理
+  Sample.Host/       ScreenForm.cs（窓）、Program.cs（起動の受け付け）
+  web/src/screens/   stock/、stocktake/                         画面ごとに 1 フォルダ
+```
+
+## 1 つの exe で複数の画面を開く
+
+メニュー（ランチャー）は `Sample.Host.exe 画面の名前 --user 社員番号` の形で起動します。
+すでに exe が動いていれば、引数だけがそちらに渡り、同じ exe の中に窓が増えます。同じ人が同じ画面を開いていれば、その窓が前に出ます。
+
+- WebView2 の本体は exe につき 1 組で済むので、画面ごとに exe を動かすよりメモリが少ない
+- exe を入れ替えるには、その exe の窓を全部閉じる必要がある。落ちたときも全部閉じる。分けたい業務は exe を分ける
+- 二重起動の検出には、.NET Framework に入っている `WindowsFormsApplicationBase`（VB の「単一インスタンス アプリケーション」と同じもの）を使っている
+
+**ログインしている人**は C# の `ICurrentUser` だけが知っています。画面から受け取らないので、画面の値を書き換えて他人として保存することはできません。
+窓ごとに持つので、別の人が同じ PC で開き直しても、前の窓の人と混ざりません。
+
+引数の社員番号は打ち替えられます。本番では次のどちらかにしてください。変えるのは `LaunchArguments.cs` と、社員を引く 1 か所だけです。
+
+- 社員が 1 人ずつ自分の Windows アカウントを使っているなら、Windows のログオン名で本人を決める。引数は要らない
+- そうでなければ、メニューが使い捨ての番号を DB に書いて渡し、exe が社員番号と引き換える。1 回使うか 1 分ほど経ったら無効にする
+
+パスワードは引数で渡さないでください。引数はタスク マネージャーなどから見えます。
 
 ## 約束の決まり
 
@@ -121,6 +153,6 @@ Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開�
 `sample/Sample.WebHost` がその形です。exe と同じ `Sample.Impl` を ASP.NET Core で動かします。画面側は、通信路を `httpTransport` にするだけです。
 
 移るときに足りないのは次の 3 つです。
-- 利用者の認証（この見本には無い）
+- 利用者の認証（この見本はいつも同じ人になる）。`ICurrentUser` をリクエストごとの人を返すものに替える
 - 通知を、頼んだ人だけに送る仕組み（この見本は全員に送る）
 - .NET Framework 専用の DB ドライバーを使っている場合は、新しい .NET 用への入れ替え
