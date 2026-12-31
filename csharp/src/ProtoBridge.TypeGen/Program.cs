@@ -22,7 +22,7 @@ try
 }
 catch (ContractException ex)
 {
-    // この形で書くと、dotnet build と Visual Studio のエラー一覧にビルドエラーとして出る
+    // この形で書くと、dotnet build と、エディターのエラー一覧にビルドエラーとして出る
     Console.Error.WriteLine($"ProtoBridge.TypeGen : error BRIDGE001: {ex.Message}");
     return 1;
 }

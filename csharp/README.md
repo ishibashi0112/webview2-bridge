@@ -21,6 +21,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 - **利用者の PC に何も入れなくてよい**: Windows 11 に入っている .NET Framework 4.8 と WebView2 ランタイムで動く
 - **画面のライブラリを選べる**: 見本は React。SolidJS などにも替えられる
 - **あとから Web アプリにしやすい**: 画面と処理を分けてあるので、移すときの作り直しが少なく済む
+- **Visual Studio が要らない**: `.sln` も designer のファイルも無い。好きなエディターで書き、`dotnet` と `pnpm` のコマンドでビルドする
 - **AI に任せやすい**: 守る決まりと手順（`AGENTS.md`、スキル）を同梱している
 
 ## 外部への依存
@@ -54,13 +55,12 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 ## 動かす
 
+必要なのは .NET SDK（8 以降）、Node.js、pnpm です。Visual Studio や .NET Framework の開発キットは要りません（4.8 用のビルドに要るファイルは、SDK が NuGet から取ってきます）。
 `csharp/` で実行します。
 
 ```sh
 pnpm install
 pnpm dev                 # 画面だけ。モックのデータで動く（http://localhost:5173）
-
-dotnet build ProtoBridge.sln
 pnpm server              # 本物の C# を Web サーバーで動かす（別の端末で pnpm dev:http）
 
 pnpm check               # 変更したら必ず通す（C# のビルド、型チェック、テスト）
@@ -69,9 +69,8 @@ pnpm check               # 変更したら必ず通す（C# のビルド、型�
 exe（実行は Windows だけ。ビルドは Mac / Linux でもできる）:
 
 ```sh
-# 配る形: 画面をビルドしてから exe をビルドすると、exe の隣の wwwroot に入る
-pnpm build
-dotnet build ProtoBridge.sln -c Release
+# 配る形: 画面と exe をまとめてビルドする。画面は exe の隣の wwwroot に入る
+pnpm build:exe
 sample/Sample.Host/bin/Release/net48/Sample.Host.exe             # 画面の一覧が開く
 sample/Sample.Host/bin/Release/net48/Sample.Host.exe stocktake   # 動いている exe の中に、棚卸の窓が増える
 
@@ -81,6 +80,11 @@ dotnet run --project sample/Sample.Host
 ```
 
 Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開発者ツール）が使えます。
+
+### エディター
+
+どれでも構いません。VS Code なら、拡張機能は「C#」を入れます。「C# Dev Kit」は .NET Framework に対応していないので使いません。
+C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動かすのが簡単です。exe と同じ `Sample.Impl` が、新しい .NET の上で動きます。
 
 ## 開発する
 
