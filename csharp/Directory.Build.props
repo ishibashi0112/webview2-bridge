@@ -5,6 +5,8 @@
     <!-- 契約の「省略できるか」は C# の ? で決めるので、Nullable は必ず有効にする -->
     <Nullable>enable</Nullable>
     <WarningsAsErrors>nullable</WarningsAsErrors>
+    <!-- 使っているパッケージ（間接的なものも含む）に既知の脆弱性が見つかったら、ビルド時に警告する -->
+    <NuGetAuditMode>all</NuGetAuditMode>
     <Deterministic>true</Deterministic>
     <IsPackable>false</IsPackable>
     <!-- Mac / Linux でも net48 / WinForms をビルドできるようにする。Windows では無視される -->

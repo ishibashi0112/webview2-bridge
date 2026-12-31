@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    呼び出しの振り分けと JSON。WebView2 にも WinForms にも依存しない。外部パッケージ 0。
+    呼び出しの振り分けと JSON。WebView2 にも WinForms にも依存しない。
+    外部パッケージは Microsoft 公式の System.Text.Json だけ（新しい .NET には標準で入っている）。
+    版は長期サポート（LTS）の .NET に合わせる。
     netstandard2.0 なので、.NET Framework 4.8 の exe からも新しい .NET の Web サーバーからも使える。
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
+  </ItemGroup>
 </Project>

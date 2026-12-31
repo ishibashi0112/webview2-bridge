@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace ProtoBridge
@@ -44,72 +44,37 @@ namespace ProtoBridge
         /// <summary>JSON-RPC 2.0 の要求を処理して応答を返す（WebView2 用）。例外は投げない。id の無い要求には null を返す</summary>
         public async Task<string?> HandleAsync(string requestJson)
         {
-            object? id = null;
+            var id = "null";
             var hasId = true;
             try
             {
-                var request = ParseRequest(requestJson);
-                hasId = request.TryGetValue("id", out id);
-                if (!request.TryGetValue("method", out var name) || !(name is string method))
+                using var document = Parse(requestJson);
+                var request = document.RootElement;
+                if (request.ValueKind != JsonValueKind.Object) throw new BridgeException(BridgeErrorCodes.InvalidRequest, "要求はオブジェクトにしてください");
+                hasId = request.TryGetProperty("id", out var idElement);
+                if (idElement.ValueKind == JsonValueKind.String || idElement.ValueKind == JsonValueKind.Number) id = idElement.GetRawText();
+                if (!request.TryGetProperty("method", out var method) || method.ValueKind != JsonValueKind.String)
                 {
                     throw new BridgeException(BridgeErrorCodes.InvalidRequest, "method がありません");
                 }
-                request.TryGetValue("params", out var parameters);
-                var result = await InvokeCoreAsync(method, parameters).ConfigureAwait(false);
-                return hasId ? Envelope(id, "result", result) : null;
+                var parameters = request.TryGetProperty("params", out var element) ? element.GetRawText() : "";
+                var result = await InvokeAsync(method.GetString()!, parameters).ConfigureAwait(false);
+                return hasId ? $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"result\":{result}}}" : null;
             }
             catch (BridgeException ex)
             {
-                return hasId ? Envelope(id, "error", ErrorJson(ex)) : null;
+                return hasId ? $"{{\"jsonrpc\":\"2.0\",\"id\":{id},\"error\":{ErrorJson(ex)}}}" : null;
             }
         }
 
         /// <summary>メソッドを 1 つ呼び、結果の JSON を返す（HTTP 用）。失敗は必ず BridgeException</summary>
         public async Task<string> InvokeAsync(string method, string parametersJson)
         {
-            object? parameters;
-            try
-            {
-                parameters = string.IsNullOrWhiteSpace(parametersJson) ? null : Json.Parse(parametersJson);
-            }
-            catch (JsonException ex)
-            {
-                throw new BridgeException(BridgeErrorCodes.ParseError, ex.Message, inner: ex);
-            }
-            return await InvokeCoreAsync(method, parameters).ConfigureAwait(false);
-        }
-
-        /// <summary>エラーの JSON。{ code, message, data: { field } }。HTTP では本文にそのまま使う</summary>
-        public static string ErrorJson(BridgeException error)
-        {
-            var output = new StringBuilder("{\"code\":").Append(error.Code).Append(",\"message\":");
-            Json.WriteString(output, error.Message);
-            if (!string.IsNullOrEmpty(error.Field))
-            {
-                output.Append(",\"data\":{\"field\":");
-                Json.WriteString(output, error.Field!);
-                output.Append('}');
-            }
-            return output.Append('}').ToString();
-        }
-
-        /// <summary>画面への通知の JSON。payload のクラスに [BridgeEvent] が要る</summary>
-        public static string NotificationJson<T>(T payload) where T : class
-        {
-            var name = typeof(T).GetCustomAttribute<BridgeEventAttribute>()?.Name
-                ?? throw new ContractException($"{typeof(T).Name} に [BridgeEvent] がありません");
-            var output = new StringBuilder("{\"jsonrpc\":\"2.0\",\"method\":");
-            Json.WriteString(output, "event." + name);
-            return output.Append(",\"params\":").Append(Json.Serialize(payload)).Append('}').ToString();
-        }
-
-        private async Task<string> InvokeCoreAsync(string method, object? parameters)
-        {
             if (!_handlers.TryGetValue(method, out var handler))
             {
                 throw new BridgeException(BridgeErrorCodes.MethodNotFound, $"メソッドがありません: {method}");
             }
-            var request = handler.ReadRequest(parameters);
+            var request = handler.ReadRequest(parametersJson);
             try
             {
                 return await handler.InvokeAsync(request).ConfigureAwait(false);
@@ -126,25 +91,31 @@ namespace ProtoBridge
             }
         }
 
-        private static Dictionary<string, object?> ParseRequest(string json)
+        /// <summary>エラーの JSON。{ code, message, data: { field } }。HTTP では本文にそのまま使う</summary>
+        public static string ErrorJson(BridgeException error)
+        {
+            var data = string.IsNullOrEmpty(error.Field) ? "" : $",\"data\":{{\"field\":{Json.Serialize(error.Field)}}}";
+            return $"{{\"code\":{error.Code},\"message\":{Json.Serialize(error.Message)}{data}}}";
+        }
+
+        /// <summary>画面への通知の JSON。payload のクラスに [BridgeEvent] が要る</summary>
+        public static string NotificationJson<T>(T payload) where T : class
+        {
+            var name = typeof(T).GetCustomAttribute<BridgeEventAttribute>()?.Name
+                ?? throw new ContractException($"{typeof(T).Name} に [BridgeEvent] がありません");
+            return $"{{\"jsonrpc\":\"2.0\",\"method\":{Json.Serialize("event." + name)},\"params\":{Json.Serialize(payload)}}}";
+        }
+
+        private static JsonDocument Parse(string json)
         {
             try
             {
-                return Json.Parse(json) as Dictionary<string, object?>
-                    ?? throw new BridgeException(BridgeErrorCodes.InvalidRequest, "要求はオブジェクトにしてください");
+                return JsonDocument.Parse(json);
             }
             catch (JsonException ex)
             {
-                throw new BridgeException(BridgeErrorCodes.ParseError, ex.Message, inner: ex);
+                throw new BridgeException(BridgeErrorCodes.ParseError, $"JSON が正しくありません: {ex.Message}", inner: ex);
             }
-        }
-
-        private static string Envelope(object? id, string name, string json)
-        {
-            var output = new StringBuilder("{\"jsonrpc\":\"2.0\",\"id\":");
-            if (id is string text) Json.WriteString(output, text);
-            else output.Append(id is JsonNumber number ? number.Text : "null");
-            return output.Append(",\"").Append(name).Append("\":").Append(json).Append('}').ToString();
         }
 
         private sealed class Handler
@@ -160,17 +131,19 @@ namespace ProtoBridge
                 _taskResult = method.ResponseType == null ? null : method.Info.ReturnType.GetProperty("Result");
             }
 
-            public object?[] ReadRequest(object? parameters)
+            public object?[] ReadRequest(string json)
             {
                 if (_method.RequestType == null) return new object?[0];
                 try
                 {
                     // 引数を省略した呼び出しは {} として読む（全部省略できるクラスなら通る）
-                    return new[] { Json.Read(parameters ?? new Dictionary<string, object?>(), _method.RequestType) };
+                    return new object?[] { Json.Deserialize(string.IsNullOrWhiteSpace(json) ? "{}" : json, _method.RequestType) };
                 }
                 catch (JsonException ex)
                 {
-                    throw new BridgeException(BridgeErrorCodes.InvalidParams, ex.Message, ex.Path, ex);
+                    // Path は "$.items[0].qty" の形。必須の値が無いときは、それを持つはずのオブジェクトを指す
+                    var field = ex.Path?.TrimStart('$').TrimStart('.');
+                    throw new BridgeException(BridgeErrorCodes.InvalidParams, $"要求が契約と合いません: {ex.Message}", field, ex);
                 }
             }
 
@@ -188,7 +161,7 @@ namespace ProtoBridge
                     throw;
                 }
                 await task.ConfigureAwait(false);
-                return _taskResult == null ? "null" : Json.Write(_taskResult.GetValue(task), _method.ResponseType!);
+                return _taskResult == null ? "null" : Json.Serialize(_taskResult.GetValue(task), _method.ResponseType!);
             }
         }
     }

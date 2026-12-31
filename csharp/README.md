@@ -19,24 +19,27 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 ## 外部への依存
 
+世界標準の部品があるものは標準品を使い、小さく書けて標準品だと依存が大きく増えるものだけを自作しています。
+
 | どこ | 依存 | 理由 |
 |---|---|---|
-| 配布する exe | `Microsoft.Web.WebView2` だけ | WebView2 を使うための Microsoft 公式 SDK。避けられない |
+| 配布する exe | `Microsoft.Web.WebView2` | WebView2 を使うための Microsoft 公式 SDK。避けられない |
+| 配布する exe | `System.Text.Json` | .NET 標準の JSON。4.8 には入っていないので公式パッケージで足す（関連を含めて DLL 9 個、約 1.3 MB）。すべて Microsoft 製 |
 | 画面側の土台（`client/`） | なし | — |
 | 見本の画面（`sample/web/`） | `react`、`react-dom` | 画面のライブラリ。別のものに替えられる |
 | 開発 PC だけ | Vite、TypeScript、xunit、.NET 8 以降の SDK | 配布物には入らない |
 
-- **zod を使わない**: 約束の正を C# に置き、TypeScript の型は C# から作ります。画面から来た値の確認は C# がします（型と必須は自動、業務の決まりは実装で）。
-  なくなるのは、画面側での実行時の検証です。入力フォームの検証に便利なら、アプリ側で足しても土台には影響しません。
-- **Newtonsoft.Json を使わない**: `Json.cs` と `JsonParser.cs`（合わせて約 470 行）で、約束に使える型だけを読み書きします。
-  新しい .NET に標準で入っている System.Text.Json と同じ結果になることを、乱数で作った 5 万件の入力を含むテストで確かめています。
-  代わりに、独自の変換や継承の自動判別などの多機能さはありません。必要になったら、`Json` の `Parse` / `Read` / `Write` の中身だけを差し替えられます。
+- **自作しているもの**: 呼び出しの振り分け（`Dispatcher.cs`）、TypeScript の型の生成（`TypeGen`）、画面側の通信路（`client/`）
+- **zod を使わない**のは、依存を減らすためというより、約束を C# と zod の 2 か所に書かないためです。画面から来た値の確認は C# がします。
+  入力フォームの検証に zod を使いたければ、アプリ側で足しても土台には影響しません
+- **既知の脆弱性**が使っているパッケージに見つかると、`dotnet build` が警告を出します（`NuGetAuditMode`）。
+  `System.Text.Json` の版は、長期サポートの .NET 10（2028 年 11 月まで）に合わせています
 
 ## 構成
 
 | パス | 内容 | 配布 |
 |---|---|---|
-| `src/ProtoBridge` | 呼び出しの振り分け、JSON、使える型の決まり。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
+| `src/ProtoBridge` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
 | `src/ProtoBridge.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
 | `src/ProtoBridge.TypeGen` | C# の約束 → TypeScript の型 | 開発 PC だけ |
 | `client` | 画面側の通信路（WebView2 / HTTP / モック）。React などに依存しない | 画面に入る |
@@ -87,7 +90,7 @@ Release でも `WEBVIEW2_BRIDGE_DEV=1` を付けて起動すると、F12（開�
 - メソッドは `Task` か `Task<T>` を返し、引数は 0 個か、自作のクラス 1 個。名前の末尾の `Async` は画面側では取れる
 - クラスは引数なしで作れて、プロパティは `{ get; set; }`。画面側では先頭が小文字になる（`PartNo` → `partNo`）
 - `?` を付けたものだけが省略できる。付いていない値が無いと、C# の実装に届く前にエラーになる
-- 使えない型を書くと、場所と直し方を示してビルドが止まる
+- 使えない型を書くと、場所と使える型を示してビルドが止まる
 
 | C# | TypeScript | 補足 |
 |---|---|---|

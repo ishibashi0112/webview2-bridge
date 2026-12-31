@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 
 namespace ProtoBridge
 {
@@ -56,17 +57,8 @@ namespace ProtoBridge
         /// <summary>Object のプロパティ。基底クラスが先、あとは書いた順</summary>
         public IReadOnlyList<ContractProperty> Properties => _properties.Value;
 
-        /// <summary>C# の名前 → JSON の名前。先頭の大文字の並びを小文字にする（PartNo → partNo、ID → id、URLPath → urlPath）</summary>
-        public static string ToJsonName(string name)
-        {
-            var chars = name.ToCharArray();
-            for (var i = 0; i < chars.Length && char.IsUpper(chars[i]); i++)
-            {
-                if (i > 0 && i + 1 < chars.Length && !char.IsUpper(chars[i + 1])) break;
-                chars[i] = char.ToLowerInvariant(chars[i]);
-            }
-            return new string(chars);
-        }
+        /// <summary>C# の名前 → JSON の名前。先頭の大文字を小文字にする（PartNo → partNo、ID → id、URLPath → urlPath）</summary>
+        public static string ToJsonName(string name) => JsonNamingPolicy.CamelCase.ConvertName(name);
 
         public static ContractType Of(Type type) => Cache.GetOrAdd(type, Create);
 

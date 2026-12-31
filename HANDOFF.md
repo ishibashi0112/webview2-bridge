@@ -432,14 +432,18 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - **契約の正は C# の interface とクラス**（VB 版は zod）。TypeScript の型は `ProtoBridge.TypeGen` がビルドした DLL をリフレクションで読んで作る。C# 側のコード生成は無い。理由: (1) zod / tsx / JSON Schema / VB 出力の 4 段が要らなくなる、(2) 書くのは C# の開発者、(3) Web へ移っても同じ DLL を ASP.NET Core から使える。失うのは画面側の実行時検証で、代わりに C# 側が型と必須を場所つきで確かめる。TypeScript を正にする案は、TS の型の解析が重く、C# の生成も要るので見送り
 - 契約のビルド後に TypeGen を自動で走らせる（`Sample.Contract.csproj` の `GenerateTypeScript`）。生成忘れが起きない。使えない型は `error BRIDGE001` としてビルドを止める
 - **使える型の規則は `ContractType` の 1 か所**。JSON の読み書きと型生成の両方がこれを見るので、流れる JSON と TS の型が食い違わない。`?` の有無（参照型はコンパイラーが付ける NullableAttribute を読む）が「省略できるか」を決める
-- **JSON は自作**（約 470 行）。4.8 の標準は `JavaScriptSerializer`（netstandard2.0 に無く、Web 側や Mac のテストで使えない）と `DataContractJsonSerializer`（camelCase に全プロパティの属性が要り、enum は数値になる）で合わない。System.Text.Json は 4.8 では外部パッケージで、依存も多い。Newtonsoft.Json は有力だが、要望に従い外した。正しさは net8.0 のテストで System.Text.Json と突き合わせる（乱数の入力 5 万件、double の往復 10 万件）。1 万件の一覧（1.4 MB）で書く 30〜80 ms / 読む 80〜220 ms（Linux、.NET 8。4.8 では未計測）
+- **JSON は System.Text.Json（NuGet、10.0.x）**。最初は依存を減らすため約 470 行で自作したが、利用者から「世界標準のものなら自作しなくてよい。バランスは任せる」とあり、同日に置き換えた。`Json.cs` は契約に合わせる設定だけの約 100 行。必須かどうかは `ContractType` の判定を `JsonTypeInfo` の Modifier で伝える
+  - Newtonsoft.Json ではなくこちらにした理由: (1) Microsoft 製で、配布物の提供元が Microsoft だけになる、(2) 既定で厳格（RFC 8259 どおり。Newtonsoft は単一引用符や余分なカンマも通す）、(3) 新しい .NET には標準で入っていて、Web へ移ると依存が消える、(4) C# の `?` を見る機能がある。代わりに 4.8 では関連を含めて DLL が 9 個（約 1.3 MB）増える（Newtonsoft なら 1 個）
+  - 版は LTS に合わせる（10.0.x は 2028 年 11 月まで）。`NuGetAuditMode=all` で、間接的なものも含めて既知の脆弱性をビルド時に警告する（脆弱性のある 8.0.3 で NU1903 が出ることを確認）
+- **自作のままにしたもの**: Dispatcher（約 170 行）は、標準品の StreamJsonRpc だと MessagePack や Newtonsoft.Json など 12 個のパッケージに直接依存し、使う機能に対して大きい。TypeGen（約 250 行）は開発 PC でだけ動き、配布物に入らない。client（約 250 行）は `postMessage` / `fetch` / `EventSource` の薄い包み
 - **日時は `DateTime` を使える**（VB 版は文字列のまま）。時差つきは現地時刻に直し、時差なしはそのまま。`toISOString()` の UTC が 9 時間ずれて DB に入るのを防ぐ
 - **実装は `Task.Run` で別スレッド**（VB 版は UI スレッド）。同期の DB 呼び出しで窓が固まらないようにし、Web サーバーと同じ条件にする。ダイアログは `RunOnUiThreadAsync`
 - 自分の画面（開始 URL と同じオリジン）以外からの呼び出しは無視し、外部へのリンクは既定のブラウザで開く。想定外の例外の内容は、開発モード以外では画面へ返さない
 - 応答待ちの時間切れは既定なし（VB 版は 30 秒）。ダイアログや重い処理を途中で失敗にしないため
-- C# には xunit のテストを書く（VB 版の「テストは TypeScript だけ」の例外。JSON を自作したため）
+- C# には xunit のテストを書く（VB 版の「テストは TypeScript だけ」の例外。契約の規則と型生成を C# で持つため）
 - 入れていないもの: サブウィンドウ、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
-- 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 63 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
+- 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 62 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
+- .NET Framework 4.8 用にビルドした契約・実装・Dispatcher・System.Text.Json は Mono 6.8 で動かし、上の WebView2 相当の操作が通った（Mono は 4.8 の互換実装で、本物の 4.8 ではない）。1 万件の一覧（1.4 MB）で書く 20 ms 台 / 読む 50〜60 ms
 - **未確認: Windows 実機での exe の起動**（`WebViewBridge` はビルドだけ）。手順は `csharp/README.md`「動かす」
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
