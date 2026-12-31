@@ -1,0 +1,16 @@
+{
+  "name": "proto-bridge-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "画面側の通信路。React などの UI ライブラリに依存しない。依存パッケージ 0",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "^5.9.3"
+  }
+}

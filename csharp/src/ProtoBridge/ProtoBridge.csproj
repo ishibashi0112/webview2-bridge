@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    呼び出しの振り分けと JSON。WebView2 にも WinForms にも依存しない。外部パッケージ 0。
+    netstandard2.0 なので、.NET Framework 4.8 の exe からも新しい .NET の Web サーバーからも使える。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+  </PropertyGroup>
+</Project>

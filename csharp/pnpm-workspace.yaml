@@ -1,0 +1,6 @@
+packages:
+  - client
+  - sample/web
+
+allowBuilds:
+  esbuild: true

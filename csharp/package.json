@@ -1,0 +1,15 @@
+{
+  "name": "proto-bridge-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.18.0",
+  "scripts": {
+    "gen": "dotnet build sample/Sample.Contract -v quiet -nologo",
+    "dev": "pnpm --filter sample-web dev",
+    "dev:http": "pnpm --filter sample-web dev:http",
+    "server": "dotnet run --project sample/Sample.WebHost",
+    "build": "pnpm --filter sample-web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm --filter proto-bridge-client test && dotnet test tests/ProtoBridge.Tests -nologo"
+  }
+}

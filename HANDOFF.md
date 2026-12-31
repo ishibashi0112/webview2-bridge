@@ -426,6 +426,22 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - **テスト**: `e2e/screen/windows.spec.ts` 1 件（右に開く → `waitForWindow` で `#/parts` の窓 → `window: parts-right`・`transport: memory`・`window.opener` → 子で検索して 3 件 → もう一度押しても popup が増えず状態が残る → 閉じるボタンで閉じる）。名前を外すと落ちることを確認した。api / host のテストは足していない（実機の複数ウィンドウは §14 の手順で確かめる）
 - 検証（Linux、Claude Code on the web）: `pnpm -r typecheck`、`pnpm -r test`（client 40、gen 49、test 48、create 4、web screen 10）、`pnpm gen:check`（7 files）、`dotnet build dotnet/WebView2Bridge.sln`（Debug / Release とも 0 警告）、`dotnet test dotnet/WebView2Bridge.Contract.Tests`（19 件）、`pnpm gen init` で作ったアプリの `dotnet build -c Release`（`Bridge/` の 3 ファイル込みで 0 警告）。**WebView2 での動作は Windows 実機で未確認**（§14「サブウィンドウ（A）を Windows で確認する項目」）
 
+**C# 版の薄い土台 `csharp/` を追加（2026-12-31、名前は仮の ProtoBridge）**
+- 背景: 社内で VB.NET → C# と、画面の Web 化が通りそうになった。VB 版は実プロジェクトで未使用なので、混在移行はせず、C# だけの最小版を別に作る。VB 版（`dotnet/`、`packages/`、`apps/`）は変えない。`csharp/` は pnpm も .sln も独立していて、フォルダごと別のリポジトリへ移せる
+- 利用者の要望: 外部ライブラリの依存を極力避ける（zod も外したい）、対象は Vite + React だが SolidJS 2.0 などへも移れるようにする、いつでも Web アプリへ進める
+- **契約の正は C# の interface とクラス**（VB 版は zod）。TypeScript の型は `ProtoBridge.TypeGen` がビルドした DLL をリフレクションで読んで作る。C# 側のコード生成は無い。理由: (1) zod / tsx / JSON Schema / VB 出力の 4 段が要らなくなる、(2) 書くのは C# の開発者、(3) Web へ移っても同じ DLL を ASP.NET Core から使える。失うのは画面側の実行時検証で、代わりに C# 側が型と必須を場所つきで確かめる。TypeScript を正にする案は、TS の型の解析が重く、C# の生成も要るので見送り
+- 契約のビルド後に TypeGen を自動で走らせる（`Sample.Contract.csproj` の `GenerateTypeScript`）。生成忘れが起きない。使えない型は `error BRIDGE001` としてビルドを止める
+- **使える型の規則は `ContractType` の 1 か所**。JSON の読み書きと型生成の両方がこれを見るので、流れる JSON と TS の型が食い違わない。`?` の有無（参照型はコンパイラーが付ける NullableAttribute を読む）が「省略できるか」を決める
+- **JSON は自作**（約 470 行）。4.8 の標準は `JavaScriptSerializer`（netstandard2.0 に無く、Web 側や Mac のテストで使えない）と `DataContractJsonSerializer`（camelCase に全プロパティの属性が要り、enum は数値になる）で合わない。System.Text.Json は 4.8 では外部パッケージで、依存も多い。Newtonsoft.Json は有力だが、要望に従い外した。正しさは net8.0 のテストで System.Text.Json と突き合わせる（乱数の入力 5 万件、double の往復 10 万件）。1 万件の一覧（1.4 MB）で書く 30〜80 ms / 読む 80〜220 ms（Linux、.NET 8。4.8 では未計測）
+- **日時は `DateTime` を使える**（VB 版は文字列のまま）。時差つきは現地時刻に直し、時差なしはそのまま。`toISOString()` の UTC が 9 時間ずれて DB に入るのを防ぐ
+- **実装は `Task.Run` で別スレッド**（VB 版は UI スレッド）。同期の DB 呼び出しで窓が固まらないようにし、Web サーバーと同じ条件にする。ダイアログは `RunOnUiThreadAsync`
+- 自分の画面（開始 URL と同じオリジン）以外からの呼び出しは無視し、外部へのリンクは既定のブラウザで開く。想定外の例外の内容は、開発モード以外では画面へ返さない
+- 応答待ちの時間切れは既定なし（VB 版は 30 秒）。ダイアログや重い処理を途中で失敗にしないため
+- C# には xunit のテストを書く（VB 版の「テストは TypeScript だけ」の例外。JSON を自作したため）
+- 入れていないもの: サブウィンドウ、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
+- 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 63 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
+- **未確認: Windows 実機での exe の起動**（`WebViewBridge` はビルドだけ）。手順は `csharp/README.md`「動かす」
+
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
 
 ```markdown

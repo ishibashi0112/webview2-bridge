@@ -1,0 +1,164 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace ProtoBridge.WinForms
+{
+    /// <summary>
+    /// WebView2 と Dispatcher をつなぎ、画面を開く。
+    ///   画面 → C#: postMessage → Dispatcher（別スレッド）→ 応答を postMessage で返す
+    ///   C# → 画面: Emit → postMessage（どのスレッドから呼んでもよい）
+    /// </summary>
+    public sealed class WebViewBridge : IBridgeEmitter, IDisposable
+    {
+        /// <summary>exe の中だけで通じる架空のホスト名。外には通信しない</summary>
+        private const string VirtualHost = "app.local";
+
+        private readonly WebView2 _webView;
+        private readonly WebViewBridgeOptions _options;
+        private readonly Uri _startUrl;
+        private CoreWebView2? _core;
+
+        public WebViewBridge(WebView2 webView, WebViewBridgeOptions options)
+        {
+            _webView = webView ?? throw new ArgumentNullException(nameof(webView));
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _startUrl = string.IsNullOrWhiteSpace(options.DevServerUrl) ? LocalStartUrl(options.WebRoot) : new Uri(options.DevServerUrl);
+            Dispatcher = new Dispatcher { IncludeExceptionDetails = options.DevMode };
+        }
+
+        /// <summary>API の実装を登録する。StartAsync の前に済ませる</summary>
+        public Dispatcher Dispatcher { get; }
+
+        /// <summary>WebView2 を準備して画面を開く。Form の Load から 1 回だけ呼ぶ</summary>
+        public async Task StartAsync()
+        {
+            var useLocalFiles = _startUrl.Host == VirtualHost;
+            if (useLocalFiles && !File.Exists(Path.Combine(_options.WebRoot, "index.html")))
+            {
+                throw new FileNotFoundException($"画面のファイルがありません。画面をビルドしてから exe をビルドしてください: {_options.WebRoot}");
+            }
+
+            // 既定の作業フォルダは exe の隣で、共有フォルダや Program Files に置くと書き込めず起動できない
+            var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _options.AppName, "WebView2");
+            await _webView.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, userData));
+
+            _core = _webView.CoreWebView2;
+            _core.Settings.AreDevToolsEnabled = _options.DevMode;
+            _core.Settings.AreBrowserAcceleratorKeysEnabled = _options.DevMode;
+            _core.Settings.AreHostObjectsAllowed = false;
+            _core.Settings.IsStatusBarEnabled = false;
+            _core.WebMessageReceived += OnWebMessageReceived;
+            _core.NavigationStarting += OnNavigationStarting;
+            _core.NewWindowRequested += OnNewWindowRequested;
+
+            if (useLocalFiles)
+            {
+                _core.SetVirtualHostNameToFolderMapping(VirtualHost, _options.WebRoot, CoreWebView2HostResourceAccessKind.Allow);
+            }
+            _core.Navigate(_startUrl.AbsoluteUri);
+        }
+
+        public void Emit<T>(T payload) where T : class => Post(Dispatcher.NotificationJson(payload));
+
+        /// <summary>
+        /// 画面のスレッドで実行する。API の実装は別スレッドで動くので、ファイル選択などのダイアログはこれを通す。
+        /// </summary>
+        public Task<T> RunOnUiThreadAsync<T>(Func<T> action)
+        {
+            var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _webView.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    completion.SetResult(action());
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            }));
+            return completion.Task;
+        }
+
+        public void Dispose()
+        {
+            if (_core == null) return;
+            _core.WebMessageReceived -= OnWebMessageReceived;
+            _core.NavigationStarting -= OnNavigationStarting;
+            _core.NewWindowRequested -= OnNewWindowRequested;
+            _core = null;
+        }
+
+        private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+        {
+            if (!IsAppUrl(e.Source)) return; // 自分の画面以外からは C# を呼ばせない
+            var request = e.WebMessageAsJson;
+            try
+            {
+                // DB の処理などで窓が固まらないよう、実装は別スレッドで動かす
+                var response = await Task.Run(() => Dispatcher.HandleAsync(request));
+                if (response != null) Post(response);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ProtoBridge] {ex}");
+            }
+        }
+
+        private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+        {
+            if (IsAppUrl(e.Uri)) return;
+            e.Cancel = true;
+            OpenInBrowser(e.Uri);
+        }
+
+        private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e)
+        {
+            e.Handled = true;
+            if (!IsAppUrl(e.Uri)) OpenInBrowser(e.Uri);
+        }
+
+        private void Post(string json)
+        {
+            if (_webView.IsDisposed || !_webView.IsHandleCreated) return;
+            _webView.BeginInvoke(new Action(() =>
+            {
+                try
+                {
+                    _core?.PostWebMessageAsJson(json);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[ProtoBridge] {ex}"); // 窓を閉じている途中など
+                }
+            }));
+        }
+
+        private bool IsAppUrl(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+            Uri.Compare(uri, _startUrl, UriComponents.SchemeAndServer, UriFormat.Unescaped, StringComparison.OrdinalIgnoreCase) == 0;
+
+        /// <summary>外部のリンクは既定のブラウザで開く。http(s) 以外（file: など）は開かない</summary>
+        private static void OpenInBrowser(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return;
+            if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return;
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+
+        /// <summary>
+        /// 入れ替えた後に WebView2 のキャッシュから古い画面が出ないよう、index.html の更新日時を付ける
+        /// （js / css は Vite がファイル名に内容のハッシュを付けるので、index.html さえ新しければよい）
+        /// </summary>
+        private static Uri LocalStartUrl(string webRoot)
+        {
+            var stamp = File.GetLastWriteTimeUtc(Path.Combine(webRoot, "index.html")).Ticks.ToString(CultureInfo.InvariantCulture);
+            return new Uri($"https://{VirtualHost}/index.html?v={stamp}");
+        }
+    }
+}

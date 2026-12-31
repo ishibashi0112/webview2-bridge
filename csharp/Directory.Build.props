@@ -1,0 +1,13 @@
+<Project>
+  <!-- csharp/ 配下の全プロジェクトに共通の設定 -->
+  <PropertyGroup>
+    <LangVersion>12.0</LangVersion>
+    <!-- 契約の「省略できるか」は C# の ? で決めるので、Nullable は必ず有効にする -->
+    <Nullable>enable</Nullable>
+    <WarningsAsErrors>nullable</WarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <IsPackable>false</IsPackable>
+    <!-- Mac / Linux でも net48 / WinForms をビルドできるようにする。Windows では無視される -->
+    <EnableWindowsTargeting Condition="'$(OS)' != 'Windows_NT'">true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

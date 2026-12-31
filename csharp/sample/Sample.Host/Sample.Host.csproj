@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 社員の PC で動く exe。窓と WebView2 だけを持つ -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!--
+      x64 に固定する。AnyCPU だと WebView2Loader.dll と exe のビット数が食い違い、起動時に BadImageFormatException になる
+      （32 ビット専用の DB ドライバーを使うなら x86 に固定する）。
+    -->
+    <PlatformTarget>x64</PlatformTarget>
+    <WebDistDir>$(MSBuildProjectDirectory)\..\web\dist</WebDistDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
+    <ProjectReference Include="..\..\src\ProtoBridge.WinForms\ProtoBridge.WinForms.csproj" />
+  </ItemGroup>
+  <!-- 画面のビルド結果（web/dist）を exe の隣の wwwroot へコピーする。まだ画面をビルドしていなければ何もしない -->
+  <Target Name="CopyWebDist" AfterTargets="Build" Condition="Exists('$(WebDistDir)\index.html')">
+    <ItemGroup>
+      <WebDistFiles Include="$(WebDistDir)\**\*" />
+    </ItemGroup>
+    <RemoveDir Directories="$(OutDir)wwwroot" />
+    <Copy SourceFiles="@(WebDistFiles)" DestinationFiles="@(WebDistFiles->'$(OutDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+</Project>

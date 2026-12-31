@@ -5,6 +5,8 @@ zod で書いた契約から TypeScript の型付きクライアントと VB.NET
 
 詳細は [HANDOFF.md](HANDOFF.md)（設計・仕様・決定事項・進捗）、[CLAUDE.md](CLAUDE.md)（ルール・コマンド）、[RELEASING.md](RELEASING.md)（公開手順）。
 
+C# だけで書く薄い版は [csharp/](csharp/README.md) にある（2026-12-31〜、VB 版とは独立）。
+
 ## 構成
 
 | パス | 内容 | 公開 |

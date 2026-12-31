@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    契約（画面と C# の約束）。ここが唯一の正。
+    ビルドすると画面側の型 web/src/bridge.generated.ts も一緒に作り直される。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- /// コメントを画面側の型にも写すため。コメントの付け忘れは警告にしない -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <TypeGenProject>..\..\src\ProtoBridge.TypeGen\ProtoBridge.TypeGen.csproj</TypeGenProject>
+    <TypeGenDll>$(MSBuildProjectDirectory)\..\..\src\ProtoBridge.TypeGen\bin\$(Configuration)\net8.0\ProtoBridge.TypeGen.dll</TypeGenDll>
+    <TypeGenOutput>$(MSBuildProjectDirectory)\..\web\src\bridge.generated.ts</TypeGenOutput>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ProtoBridge\ProtoBridge.csproj" />
+    <!-- 参照はせず、先にビルドしておくだけ -->
+    <ProjectReference Include="$(TypeGenProject)" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" Private="false" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="GenerateTypeScript" AfterTargets="Build">
+    <Exec Command="dotnet &quot;$(TypeGenDll)&quot; &quot;$(TargetPath)&quot; &quot;$(TypeGenOutput)&quot;" />
+  </Target>
+</Project>
