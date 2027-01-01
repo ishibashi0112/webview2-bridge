@@ -13,6 +13,7 @@ namespace Cavo.WinForms
     /// WebView2 と Dispatcher をつなぎ、画面を開く。
     ///   画面 → C#: postMessage → Dispatcher（別スレッド）→ 応答を postMessage で返す
     ///   C# → 画面: Emit → postMessage（どのスレッドから呼んでもよい）
+    /// 土台の機能（画面の saveFile など）も同じ Dispatcher で受ける。名前は "cavo." で始まる
     /// </summary>
     public sealed class WebViewBridge : IBridgeEmitter, IDisposable
     {
@@ -36,6 +37,12 @@ namespace Cavo.WinForms
             ErrorLog = ErrorLog.ForApp(options.AppName);
             Dispatcher = new Dispatcher { IncludeExceptionDetails = options.DevMode };
             Dispatcher.UnhandledException += (method, ex) => ErrorLog.Write($"{options.Screen} {method}", ex);
+            if (options.FileSave is FileSaveOptions fileSave)
+            {
+                Dispatcher.Register(new FileSaveApi(
+                    (title, fileName) => RunOnUiThreadAsync(() => SaveFileDialogs.Choose(_webView.FindForm(), title, fileName, fileSave.InitialFolder)),
+                    SaveFileDialogs.Open));
+            }
         }
 
         /// <summary>API の実装を登録する。StartAsync の前に済ませる</summary>

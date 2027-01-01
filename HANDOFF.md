@@ -471,6 +471,14 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
   - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **確認・知らせ・入力のダイアログとファイルの保存を土台へ（2027-01-01、利用者が「足しましょう」。@ishibashi0112/cavo 0.3.0）**: どのアプリでも要るのに、モジュール登録は `Dialogs.tsx`（React のフック）と保存の 5 ファイル（契約・実装・窓の側・画面の側・テスト）を自分で書き、見本は別の小さな `shared/dialog.ts` を持っていた。次のアプリが写さずに済むよう土台に入れた
+  - 受け持ち: ダイアログは画面だけ（HTML の `<dialog>`。exe とブラウザで同じ見た目）。保存は、中身を作るのが画面、「名前を付けて保存」と書き込み・既定のアプリで開くのが C#（Web の画面は PC の好きな場所に書けず、Excel も起動できないため）。ブラウザではダウンロードにする
+  - 画面側（client）: `confirmDialog`・`noticeDialog`・`inputDialog` は React に頼らない（client を UI ライブラリに依存させない決まり）。続けて呼べば順に出す。見た目は最初に出すときに `<style>` で入れ、`:where` で強さを 0 にしてアプリの CSS が必ず勝つ。確認の既定は［キャンセル］を選んでおく（見本の決まりを引き継ぐ。モジュール登録の「はい / いいえ」は `ok`・`cancel`・`focus` で出せる）。`saveFile` は WebView2 の中なら `cavo.saveFile` を呼び、外ならダウンロード
+  - C# 側: `Cavo.FileSaveApi`（netstandard2.0。ファイル名の `/` などを `_` に、書けなければ OS の文の業務エラー）を、`WebViewBridgeOptions.FileSave` を書いた exe だけが Dispatcher に登録する。選ぶ部分（`SaveFileDialog`）は Cavo.WinForms。型は `Cavo.BuiltIn` 名前空間に置き、アプリの `SaveFileRequest` などとぶつけない。アプリの契約（TypeGen）には出ない
+  - client の WebView2 の受け口を 1 つにまとめた（通信路を何度作っても、土台の機能から呼んでも、同じ受け口で応答を対応付ける）
+  - 使わない画面には入らない（`sideEffects: false` で、import しなければビルドに入らない）。C# 側も、書かない exe では登録されない
+  - 見本: 部品在庫に［CSV で保存］を足し、`shared/dialog.ts` を消して土台のものにした
+  - 確かめたこと（Linux）: `pnpm check`、Chromium で見本の確認・知らせ・入力と CSV のダウンロード。exe の「名前を付けて保存」と Excel で開くのは Windows で未確認
 - **起動で失敗したら必ず理由を出す（2027-01-01、利用者が「進めて」。@ishibashi0112/cavo 0.2.0）**: モジュール登録を会社の PC で動かしたとき、設定ファイルの `\` を 1 つで書いただけで exe が何も出さずに終わった。2 回目からの起動は動いている exe に引数を渡してすぐ終わるので、窓を開く途中の例外は見えず、記録にも残っていなかった。アプリ側で約 100 行書いて直していたものを土台に入れた
   - `Cavo.WinForms.CavoApplication`: 見本の `Program.cs` にあった二重起動の処理（`WindowsFormsApplicationBase`）を土台に移し、アプリは `CreateWindow`（起動の引数から窓を作る）だけを書く。窓を作る途中の例外は、`StartupException` ならその文を、ほかは要点と記録の場所を、TopMost の見えない親を付けたダイアログでいちばん手前に出し、`ErrorLog` に書く。`AllowSetForegroundWindow(-1)` で 2 回目の起動が前に出す権利を譲る。窓のスレッドの想定外の例外も知らせて記録に残し、exe は続ける（ほかの窓の入力を失わないため）。`WindowsFormsApplicationBase` は中に隠したので、アプリは `Microsoft.VisualBasic` を参照しなくてよい
   - `Cavo.JsonSettings`: exe の隣の設定ファイルを読む。コメントと最後の `,` を許す。読めないときは行番号・その行・直し方（`\` が 1 つなら「2 つ重ねる」、値の形が違えば項目の名前）を書いた `StartupException`。窓を開くたびに読めば、exe を閉じずに直せる

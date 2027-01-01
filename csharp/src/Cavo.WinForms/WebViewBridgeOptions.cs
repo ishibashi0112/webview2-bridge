@@ -24,5 +24,17 @@ namespace Cavo.WinForms
         /// 本番で false にするのは、F5 で入力中の内容が確認なしに消えるのを防ぐため
         /// </summary>
         public bool DevMode { get; set; }
+
+        /// <summary>
+        /// 画面の saveFile（ファイルの保存）を受ける。null（既定）なら受けない。
+        /// 受けると、画面が作ったファイルを「名前を付けて保存」で選ばせて書き、頼まれれば既定のアプリで開く
+        /// </summary>
+        public FileSaveOptions? FileSave { get; set; }
+    }
+
+    public sealed class FileSaveOptions
+    {
+        /// <summary>「名前を付けて保存」で最初に開くフォルダ。指定しない・無いときは Windows が決める（前に保存したフォルダなど）</summary>
+        public string? InitialFolder { get; set; }
     }
 }

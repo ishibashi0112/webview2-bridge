@@ -25,6 +25,7 @@
 
 ファイル選択などのダイアログは窓のスレッドで開く必要があり、業務の処理（`Sample.Impl`）は WinForms を参照しません。
 `Sample.Impl` に interface（例: `IFilePicker`）を作り、`Sample.Host` で `bridge.RunOnUiThreadAsync(...)` を使って実装して渡します。
+画面で作ったファイルの保存は土台にあります（下の「ファイルの保存」）。
 
 ## 保存していない変更
 
@@ -46,17 +47,48 @@ useEffect(() => {
 
 画面を移らずに入力欄だけを閉じるときは、`hasUnsaved()` を見て自分で確認を出します（`StockScreen.tsx` の `select`）。
 
-## 確認と知らせのダイアログ
+## 確認・知らせ・入力のダイアログ
 
-`web/src/shared/dialog.ts` の `confirmDialog` と `noticeDialog` を使います。`window.confirm` と `alert` は使いません。
+`@ishibashi0112/cavo` の `confirmDialog`・`noticeDialog`・`inputDialog` を使います。`window.confirm`・`alert`・`prompt` は使いません（見出しにホスト名が出て、ボタンの文字も選べない）。
 
 ```ts
-if (!(await confirmDialog("確定すると元に戻せません。確定しますか？", "確定する"))) return;
+import { confirmDialog, inputDialog, noticeDialog } from "@ishibashi0112/cavo";
+
+if (!(await confirmDialog("確定すると元に戻せません。確定しますか？", { ok: "確定する" }))) return;
+await noticeDialog("確定しました。");
+const name = await inputDialog("件名を入れてください", { value: "初期値" }); // ［キャンセル］は null
 ```
 
-- 進むボタンの文字は「OK」ではなく、することを書く（「確定する」「捨てる」）
-- 最初は［キャンセル］が選ばれている。Enter を続けて押しても進まない
+- 進むボタンの文字は「OK」ではなく、することを書く（`ok: "確定する"`、`ok: "捨てる"`）
+- 確認は、最初は［キャンセル］が選ばれている。Enter を続けて押しても進まない。進むのが普通の確認だけ `focus: "ok"` にする
+- 見出しは画面の題（`document.title`）。`title` で変え、`title: ""` で消す。左の印は `tone`（`info`・`warn`・`error`・`question`）
+- 続けて呼ぶと、前が閉じてから次が出る。React に頼らないので、画面の外の処理からも呼べる
+- 見た目は `.cavo-dialog` などのクラスで、アプリの CSS が必ず勝つ。色だけなら `--cavo-dialog-info` などの変数で変える（見本の `style.css`）。［キャンセル］には `secondary` のクラスも付く
+- テストでは `data-testid` の `dialog`・`dialog-message`・`dialog-ok`・`dialog-cancel`・`dialog-input` を使う
 - React で自分のダイアログを書くときは、`showModal()` の後に、最初に選ぶボタンへ `focus()` する。React の `autoFocus` は `showModal()` より先に動くので、先頭のボタンが選ばれてしまう
+
+## ファイルの保存
+
+画面で作ったファイル（Excel・CSV など）は、`@ishibashi0112/cavo` の `saveFile` で保存します。見本は部品在庫の［CSV で保存］です。
+
+```ts
+const result = await saveFile({
+  fileName: "部品在庫.csv",
+  content: "\uFEFF" + csv,   // 文字列は UTF-8。Excel で開く CSV は先頭に \uFEFF を付ける。Blob・Uint8Array も渡せる
+  type: "text/csv",          // ブラウザでダウンロードするときの種類
+  open: true,                // exe で、保存した後に Excel などで開く
+});
+```
+
+| 動いている所 | すること | `result.status` |
+|---|---|---|
+| exe | C# が「名前を付けて保存」を出して書く。`open` なら既定のアプリで開く | `saved`（`path` が書いた場所）か `cancelled` |
+| ブラウザ（`pnpm dev`・Web サーバー） | ブラウザのダウンロード。保存先はブラウザが決める | `downloaded` |
+
+- exe で使うには、`ScreenForm.cs` の `WebViewBridgeOptions` に `FileSave = new FileSaveOptions()` を書く。最初に開くフォルダは `InitialFolder`。書かない exe では、直し方を書いたエラーになる
+- 書けなかったとき（同じ名前のファイルを Excel で開いている、など）は OS の文の業務エラー。画面の `messageOf` でそのまま見せる
+- ファイル名に使えない文字（`/` `:` など）は `_` になる
+- 中身を作るのは画面の仕事。ファイルに書いてよいかの判断（権限など）が要るなら、中身を C# の API で作って返す
 
 ## 通知（C# から画面へ）
 

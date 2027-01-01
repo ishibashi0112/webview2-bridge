@@ -36,6 +36,7 @@ namespace Sample.Host
                 // 配布した exe を環境変数で別の URL に向けられないよう、開発サーバーへの接続は Debug だけ
                 DevServerUrl = IsDebugBuild ? Environment.GetEnvironmentVariable("CAVO_DEV_URL") : null,
                 DevMode = IsDebugBuild || Environment.GetEnvironmentVariable("CAVO_DEV") == "1",
+                FileSave = new FileSaveOptions(), // 画面の saveFile（CSV で保存）を受ける
             });
             Apis.Register(_bridge.Dispatcher, db, new FixedUser(user), _bridge);
 

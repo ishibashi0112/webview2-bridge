@@ -37,6 +37,30 @@ export function webView2Transport(options: WebView2Options = {}): Transport {
   if (!webview) throw new Error("WebView2 の中ではありません");
   const timeoutMs = options.timeoutMs ?? 0;
   if (options.reportErrors ?? true) reportErrors(webview);
+  const connection = connect(webview);
+  return {
+    call: (method, params) => connection.call(method, params, timeoutMs),
+    on: (event, handler) => connection.listeners.add(event, handler),
+  };
+}
+
+/** exe の C# を呼ぶ。土台の機能（saveFile など）が使う。exe の外では undefined */
+export function callWebView2(method: string, params: unknown): Promise<unknown> | undefined {
+  const webview = findWebView2();
+  return webview ? connect(webview).call(method, params, 0) : undefined;
+}
+
+interface Connection {
+  call(method: string, params: unknown, timeoutMs: number): Promise<unknown>;
+  listeners: Listeners;
+}
+
+/** 応答の受け口は WebView2 につき 1 つ。通信路を作り直しても、土台の機能から呼んでも、同じ受け口で id を対応付ける */
+const connections = new WeakMap<WebView2, Connection>();
+
+function connect(webview: WebView2): Connection {
+  const existing = connections.get(webview);
+  if (existing) return existing;
   const pending = new Map<string, Pending>();
   const listeners = new Listeners();
   // 再読込の前に送った要求の応答を取り違えないよう、読み込みごとに違う接頭辞を付ける
@@ -52,8 +76,8 @@ export function webView2Transport(options: WebView2Options = {}): Transport {
     else waiting.reject(toBridgeError(message.error) ?? new BridgeError(errorCodes.connection, "応答の形が正しくありません"));
   });
 
-  return {
-    call: (method, params) =>
+  const connection: Connection = {
+    call: (method, params, timeoutMs) =>
       new Promise((resolve, reject) => {
         const id = `${prefix}-${++count}`;
         webview.postMessage({ jsonrpc: "2.0", id, method, params });
@@ -64,8 +88,10 @@ export function webView2Transport(options: WebView2Options = {}): Transport {
           }, timeoutMs);
         }
       }),
-    on: (event, handler) => listeners.add(event, handler),
+    listeners,
   };
+  connections.set(webview, connection);
+  return connection;
 }
 
 /**
