@@ -44,7 +44,7 @@ describe("sync", () => {
     const result = write(expected, to);
     assert.equal(result.missing.length, 6); // 5 ファイル + README.md
     assert.deepEqual(compare(expected, to), { changed: [], missing: [], extra: [] });
-    assert.match(readFileSync(join(to, "README.md"), "utf8"), /cavo` 1\.2\.3/);
+    assert.match(readFileSync(join(to, "README.md"), "utf8"), /@ishibashi0112\/cavo` 1\.2\.3/);
   });
 
   test("直したファイル、消したファイル、余分なファイルを見つけ、書き出すと元に戻る", () => {
@@ -95,11 +95,11 @@ describe("cavo コマンド", () => {
   let app: string;
   let bin: string;
 
-  /** npm から入れたのと同じ並び（node_modules/cavo）に、このパッケージを置く */
+  /** npm から入れたのと同じ並び（node_modules/@ishibashi0112/cavo）に、このパッケージを置く */
   beforeEach(() => {
     work = mkdtempSync(join(tmpdir(), "cavo-cli-"));
     app = join(work, "app");
-    const pkg = join(app, "node_modules", "cavo");
+    const pkg = join(app, "node_modules", "@ishibashi0112", "cavo");
     mkdirSync(pkg, { recursive: true });
     for (const name of ["package.json", "bin", "lib"]) cpSync(join(here, "..", name), join(pkg, name), { recursive: true });
     makeSource(join(pkg, "dotnet"));
@@ -143,7 +143,7 @@ describe("cavo コマンド", () => {
 
   test("Cavo 本体のリポジトリの中（node_modules の外）では書き出さない", () => {
     const outside = join(work, "cavo-repo", "client");
-    cpSync(join(app, "node_modules", "cavo"), outside, { recursive: true });
+    cpSync(join(app, "node_modules", "@ishibashi0112", "cavo"), outside, { recursive: true });
     bin = join(outside, "bin", "cavo.mjs");
     const result = run(["sync"]);
     assert.equal(result.code, 2);

@@ -7,7 +7,7 @@ import { compare, expectedFiles, write } from "../lib/sync.mjs";
 
 const USAGE = `使い方:
   cavo sync           C# の土台（Cavo、Cavo.WinForms、Cavo.TypeGen）を src/ に書き出す
-  cavo sync --check   src/ が入っている cavo と同じか確かめる。違えば書き出さずに 1 で終わる
+  cavo sync --check   src/ が入っている Cavo と同じか確かめる。違えば書き出さずに 1 で終わる
   cavo --version      版を出す
 
 アプリの一番上のフォルダ（pnpm-workspace.yaml のある所）の src/ に書き出します。`;
@@ -31,11 +31,11 @@ function main(args) {
 
   const from = join(packageRoot, "dotnet");
   if (!realpathSync(packageRoot).split(sep).includes("node_modules")) {
-    console.error("cavo sync は、npm から cavo を入れたアプリで使います。Cavo 本体のリポジトリでは、src/ が土台の元なので書き出しません。");
+    console.error("cavo sync は、npm から @ishibashi0112/cavo を入れたアプリで使います。Cavo 本体のリポジトリでは、src/ が土台の元なので書き出しません。");
     return 2;
   }
   if (!existsSync(from)) {
-    console.error(`入っている cavo ${version} に C# の土台がありません（${from}）。pnpm install をやり直してください。`);
+    console.error(`入っている Cavo ${version} に C# の土台がありません（${from}）。pnpm install をやり直してください。`);
     return 2;
   }
 
@@ -46,10 +46,10 @@ function main(args) {
   if (options.includes("--check")) {
     const { changed, missing, extra } = compare(expected, to);
     if (changed.length + missing.length + extra.length === 0) {
-      console.log(`src/ の C# の土台は cavo ${version} と同じです。`);
+      console.log(`src/ の C# の土台は Cavo ${version} と同じです。`);
       return 0;
     }
-    console.error(`src/ の C# の土台が、入っている cavo ${version} と違います。`);
+    console.error(`src/ の C# の土台が、入っている Cavo ${version} と違います。`);
     for (const key of changed) console.error(`  違う: ${shown(key)}`);
     for (const key of missing) console.error(`  無い: ${shown(key)}`);
     for (const key of extra) console.error(`  余分: ${shown(key)}`);
@@ -59,7 +59,7 @@ function main(args) {
 
   const { changed, missing, extra } = write(expected, to);
   const count = changed.length + missing.length + extra.length;
-  console.log(count === 0 ? `src/ の C# の土台は cavo ${version} と同じです。` : `src/ に cavo ${version} の C# の土台を書き出しました（書き直し ${changed.length}、追加 ${missing.length}、削除 ${extra.length}）。`);
+  console.log(count === 0 ? `src/ の C# の土台は Cavo ${version} と同じです。` : `src/ に Cavo ${version} の C# の土台を書き出しました（書き直し ${changed.length}、追加 ${missing.length}、削除 ${extra.length}）。`);
   return 0;
 }
 

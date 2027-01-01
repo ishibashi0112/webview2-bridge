@@ -1,8 +1,8 @@
-// C# の土台を、npm の cavo からアプリの src/ へ書き出す。Node.js の標準の部品だけで書く（使う側に依存を増やさない）。
+// C# の土台を、npm の @ishibashi0112/cavo からアプリの src/ へ書き出す。Node.js の標準の部品だけで書く（使う側に依存を増やさない）。
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 
-/** 土台が持つフォルダ。この中は、書き出すたびに npm の cavo と同じ中身にそろえる（余分なファイルは消す） */
+/** 土台が持つフォルダ。この中は、書き出すたびに npm の @ishibashi0112/cavo と同じ中身にそろえる（余分なファイルは消す） */
 export const OWNED_DIRS = ["Cavo", "Cavo.WinForms", "Cavo.TypeGen"];
 
 /** 土台が持つ、src/ の直下のファイル。README.md は書き出すときに作る */
@@ -33,7 +33,7 @@ export function expectedFiles(from, version) {
 }
 
 /**
- * src/ を npm の cavo と比べる。改行の違い（CRLF と LF）は同じとみなす
+ * src/ を npm の @ishibashi0112/cavo と比べる。改行の違い（CRLF と LF）は同じとみなす
  * @param {Map<string, Buffer>} expected expectedFiles の結果
  * @param {string} to アプリの src/
  * @returns {{ changed: string[], missing: string[], extra: string[] }} どれも src/ からの相対パス
@@ -51,7 +51,7 @@ export function compare(expected, to) {
 }
 
 /**
- * src/ を npm の cavo と同じにする。土台が持たないファイル（アプリが src/ に置いたもの）には触らない
+ * src/ を npm の @ishibashi0112/cavo と同じにする。土台が持たないファイル（アプリが src/ に置いたもの）には触らない
  * @param {Map<string, Buffer>} expected expectedFiles の結果
  * @param {string} to アプリの src/
  * @returns {{ changed: string[], missing: string[], extra: string[] }} 書き直した・足した・消したファイル
@@ -121,10 +121,10 @@ function lf(buffer) {
 function readme(version) {
   return `# Cavo の土台（C#）
 
-このフォルダの Cavo、Cavo.WinForms、Cavo.TypeGen と Directory.Build.props は、npm の \`cavo\` ${version} から書き出したものです。
+このフォルダの Cavo、Cavo.WinForms、Cavo.TypeGen と Directory.Build.props は、npm の \`@ishibashi0112/cavo\` ${version} から書き出したものです。
 **手で直さないでください。** \`pnpm cavo sync\` で上書きされ、\`pnpm cavo sync --check\` が違いを見つけて止めます。
 
-- 新しい版にする: 画面と同じ版の \`cavo\` を入れ（\`pnpm-workspace.yaml\` の \`catalog\`）、\`pnpm install\` の後に \`pnpm cavo sync\`
+- 新しい版にする: 画面と同じ版の \`@ishibashi0112/cavo\` を入れ（\`pnpm-workspace.yaml\` の \`catalog\`）、\`pnpm install\` の後に \`pnpm cavo sync\`
 - 土台に足りない所があったら: アプリでは直さず、Cavo 本体に直しを頼む
 `;
 }

@@ -1,4 +1,4 @@
-import { hasWebView2, httpTransport, mockTransport, webView2Transport, type Transport } from "cavo";
+import { hasWebView2, httpTransport, mockTransport, webView2Transport, type Transport } from "@ishibashi0112/cavo";
 import { createBridge, type BridgeApi, type BridgeEvents } from "./bridge.generated.ts";
 import { createMock } from "./mock.ts";
 
