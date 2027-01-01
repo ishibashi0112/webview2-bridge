@@ -22,6 +22,7 @@ src/、client/          フレームワーク本体。アプリの都合で変�
 | 画面を足す、画面に機能を足す | `.claude/skills/add-screen/SKILL.md` |
 | 契約を書く、変える | `docs/contract.md` |
 | エラー、時間のかかる処理、ダイアログ、通知 | `docs/calls.md` |
+| 仮のデータが C# の結果と食い違わないようにする | `docs/mock.md` |
 | exe の起動、複数の窓、操作している人 | `docs/launch.md` |
 
 ## 必ず守ること

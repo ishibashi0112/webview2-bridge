@@ -1,0 +1,7 @@
+# このフォルダだけを写して新しいアプリを始めるときにも使う
+node_modules/
+dist/
+bin/
+obj/
+*.user
+.vs/

@@ -46,6 +46,7 @@ namespace Sample.Contract
 
 `pnpm gen` で `bridge.generated.ts` を作り直します。
 次に `sample/web/src/mock.ts` に同じ名前の動きを足します。業務エラーも C# と同じ条件と文面で返します（`businessError("...", "qty")`）。
+項目や計算が多い画面では手で書かず、C# の結果から作ります。やり方は `docs/mock.md`。
 
 ## 4. 画面を書く
 
@@ -56,6 +57,7 @@ namespace Sample.Contract
 - 処理中はボタンを押せなくして、二重に送らない
 - 入力のたびに検索するときは、古い応答で新しい結果を上書きしない（`StockScreen.tsx` の `stale`）
 - 空のとき、失敗したときの表示も作る
+- 表などの大きなライブラリは、使う画面のファイルで import する。ほかの画面を開くときには読み込まれない
 
 ## 5. 画面の一覧に足す
 

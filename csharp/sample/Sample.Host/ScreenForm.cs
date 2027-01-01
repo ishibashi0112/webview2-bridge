@@ -38,7 +38,6 @@ namespace Sample.Host
                 DevMode = IsDebugBuild || Environment.GetEnvironmentVariable("CAVO_DEV") == "1",
             });
             Apis.Register(_bridge.Dispatcher, db, new FixedUser(user), _bridge);
-            _bridge.Dispatcher.UnhandledException += (method, ex) => System.Diagnostics.Trace.TraceError($"{method}: {ex}");
 
             Load += OnLoad;
             FormClosed += (_, _) => _bridge.Dispose();
@@ -60,6 +59,7 @@ namespace Sample.Host
             }
             catch (Exception ex)
             {
+                _bridge.ErrorLog.Write($"{Screen} 起動", ex);
                 MessageBox.Show(this, ex.Message, "画面を開けませんでした", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }

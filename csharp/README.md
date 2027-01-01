@@ -104,6 +104,19 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 [AGENTS.md](AGENTS.md) に守る決まりがあり、AI はそこから上の説明書と手順を読みます。Claude Code は `CLAUDE.md` 経由で同じものを読みます。
 決まりを変えるときは、人向けと AI 向けに分けず、これらの文書を直してください。
 
+### 自分のアプリを始める
+
+見本を写して、名前を替えて使います。例は、アプリの名前が `Warehouse` の場合です。
+
+1. このフォルダの中身を、新しいリポジトリに写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
+2. `sample` を `app` に、`Sample.Contract` などの 4 つのフォルダと `.csproj` を `Warehouse.Contract` などに変える
+3. `app/`、`package.json`、`pnpm-workspace.yaml`、`AGENTS.md`、`docs/`、`.claude/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
+4. `ScreenForm.cs` の `"Cavo.Sample"` を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
+5. `pnpm install` と `pnpm check` を通す
+
+`src/`、`client/`、`tests/` は変えません。見本の画面（部品在庫、棚卸）は、書き方の手本として `add-screen` の手順から読まれます。
+自分の画面ができるまで残し、消すときは手順の中の「近い見本」を自分の画面に書き換えます。
+
 ## React に縛られない
 
 画面と C# の間にあるのは、`Promise` を返す関数と、購読をやめる関数を返す `on` だけです。

@@ -32,11 +32,18 @@ namespace Cavo.WinForms
             _webView = webView ?? throw new ArgumentNullException(nameof(webView));
             _options = options ?? throw new ArgumentNullException(nameof(options));
             _startUrl = StartUrl(options);
+            ErrorLog = new ErrorLog(Path.Combine(AppDataFolder, "logs"));
             Dispatcher = new Dispatcher { IncludeExceptionDetails = options.DevMode };
+            Dispatcher.UnhandledException += (method, ex) => ErrorLog.Write($"{options.Screen} {method}", ex);
         }
 
         /// <summary>API の実装を登録する。StartAsync の前に済ませる</summary>
         public Dispatcher Dispatcher { get; }
+
+        /// <summary>想定外のエラーの記録（%LOCALAPPDATA%\アプリ名\logs）。画面から呼ばれた処理の例外は、自動でここに残る</summary>
+        public ErrorLog ErrorLog { get; }
+
+        private string AppDataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _options.AppName);
 
         /// <summary>WebView2 を準備して画面を開く。Form の Load から 1 回だけ呼ぶ</summary>
         public async Task StartAsync()
@@ -48,8 +55,7 @@ namespace Cavo.WinForms
             }
 
             // 既定の作業フォルダは exe の隣で、共有フォルダや Program Files に置くと書き込めず起動できない
-            var userData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _options.AppName, "WebView2");
-            await _webView.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, userData));
+            await _webView.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDataFolder, "WebView2")));
 
             _core = _webView.CoreWebView2;
             _core.Settings.AreDevToolsEnabled = _options.DevMode;
@@ -110,7 +116,7 @@ namespace Cavo.WinForms
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"[Cavo] {ex}");
+                ErrorLog.Write($"{_options.Screen} 応答", ex);
             }
         }
 

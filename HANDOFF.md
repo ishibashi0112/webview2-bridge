@@ -461,6 +461,7 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - **Windows 11 実機で exe の起動を確認（2027-01-01、利用者）**。画面の一覧が開き、画面の切り替えもできたが、とても遅かった
   - 原因は架空のホスト名 `app.local`。WebView2 SDK の `SetVirtualHostNameToFolderMapping` の説明に「`.local` は移動のときに遅れることがあるので避ける」とある。画面の切り替えは 6 ファイルを読み直すので、待ちが重なる。`app.example` に変えたところ、実機で問題ない速さになった（同日、利用者が確認）。Linux の Chromium では、同じ 6 ファイルの切り替えが 0.1 秒前後
   - VB 版（`dotnet/`、`templates/myapp/`）も `app.local` のまま。使うときは同じように直す
+- **実在の画面を別の Claude が手引きだけで作った結果からの直し（2027-01-01）**: (1) 想定外のエラーが配った exe では残らなかったので、`Cavo.ErrorLog` を足し、`WebViewBridge` が自動で `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に書く。アプリ側で足すものは無い。(2) 仮のデータを C# の結果から作る方法を `docs/mock.md` に書いた（見本は項目が少ないので手書きのまま）。Windows の `pnpm` では `名前=値 コマンド` が動かないので `dotnet test -e` を使う。(3) 大きなグリッド部品を 1 つ使うと 500 kB の警告が出るため、見本の Vite の上限を 1000 kB にした。(4) 新しいアプリの始め方を README に手順で書き、写しで `pnpm check` が通ることを確かめた。1 コマンドで作れる雛形は段階 2 のまま
 - **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）

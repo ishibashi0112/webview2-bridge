@@ -5,7 +5,7 @@ namespace Cavo.WinForms
 {
     public sealed class WebViewBridgeOptions
     {
-        /// <param name="appName">アプリの名前。WebView2 の作業フォルダ（%LOCALAPPDATA%\appName）に使う。同じ名前の窓は、WebView2 のプロセスを共有する</param>
+        /// <param name="appName">アプリの名前。WebView2 の作業フォルダとエラーの記録の場所（%LOCALAPPDATA%\appName）に使う。同じ名前の窓は、WebView2 のプロセスを共有する</param>
         public WebViewBridgeOptions(string appName) => AppName = appName;
 
         public string AppName { get; }
