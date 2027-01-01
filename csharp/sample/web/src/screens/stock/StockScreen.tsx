@@ -1,9 +1,9 @@
-import { hasUnsaved } from "@ishibashi0112/cavo";
+import { confirmDialog, hasUnsaved, saveFile } from "@ishibashi0112/cavo";
 import { useEffect, useState } from "react";
 import { PartStatus, type Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";
-import { confirmDialog } from "../../shared/dialog.ts";
 import { Header } from "../../shared/Header.tsx";
+import { toCsv } from "../../shared/csv.ts";
 import { messageOf, yen } from "../../shared/text.ts";
 import { EditPanel } from "./EditPanel.tsx";
 
@@ -37,8 +37,24 @@ export default function StockScreen() {
   /** 編集する部品を替える。省略すると編集を閉じる */
   async function select(part?: Part) {
     if (part?.partNo === selected?.partNo) return;
-    if (hasUnsaved() && !(await confirmDialog("変更を保存していません。捨ててもよいですか？", "捨てる"))) return;
+    if (hasUnsaved() && !(await confirmDialog("変更を保存していません。捨ててもよいですか？", { ok: "捨てる" }))) return;
     setSelected(part);
+  }
+
+  /** 表に出ている部品を CSV で保存する。exe では保存先を選んで Excel で開き、ブラウザではダウンロードになる */
+  async function exportCsv() {
+    const rows = (items ?? []).map((p) => [p.partNo, p.name, String(p.qty), String(p.unitPrice), statusLabels[p.status], p.note ?? ""]);
+    try {
+      await saveFile({
+        title: "部品在庫を CSV で保存",
+        fileName: "部品在庫.csv",
+        content: "\uFEFF" + toCsv([["品番", "品名", "在庫数", "単価", "状態", "備考"], ...rows]), // 先頭の印が無いと、Excel が文字化けする
+        type: "text/csv",
+        open: true,
+      });
+    } catch (e) {
+      setError(messageOf(e)); // 同じ名前のファイルを Excel で開いている、など
+    }
   }
 
   return (
@@ -63,6 +79,9 @@ export default function StockScreen() {
           ))}
         </select>
         {items && <span className="count">{items.length} 件</span>}
+        <button type="button" className="secondary" onClick={exportCsv} disabled={!items?.length} data-testid="parts-export">
+          CSV で保存
+        </button>
       </div>
 
       {error && (

@@ -51,10 +51,10 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 | パス | 内容 | 配布 |
 |---|---|---|
-| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
-| `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
+| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み、ファイルの保存の受け口。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
+| `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（「名前を付けて保存」も）（net48） | exe に入る |
 | `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
-| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
+| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
 | `tests` | C# のテスト。画面側とコマンドのテストは `client/test` | — |
 | `RELEASING.md` | npm の `@ishibashi0112/cavo` を公開する手順 | — |
@@ -145,7 +145,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
       - app/web
 
     catalog:
-      '@ishibashi0112/cavo': 0.2.0
+      '@ishibashi0112/cavo': 0.3.0
 
     allowBuilds:
       esbuild: true

@@ -55,7 +55,7 @@ namespace Sample.Contract
 - 見出しは `shared/Header.tsx`、エラーの文面は `shared/text.ts` の `messageOf` を使う
 - 業務エラーは `errorField(e)` の入力欄のそばに出す。欄が無ければ画面の上に出す
 - 処理中はボタンを押せなくして、二重に送らない
-- 入力の途中があることを `setUnsaved` で伝える。取り消せない操作の前は `confirmDialog` で確かめる（`docs/calls.md`）
+- 入力の途中があることを `setUnsaved` で伝える。取り消せない操作の前は `@ishibashi0112/cavo` の `confirmDialog` で確かめる。知らせは `noticeDialog`、ファイルの保存は `saveFile`（`docs/calls.md`）
 - 入力のたびに検索するときは、古い応答で新しい結果を上書きしない（`StockScreen.tsx` の `stale`）
 - 空のとき、失敗したときの表示も作る
 - 表などの大きなライブラリは、使う画面のファイルで import する。ほかの画面を開くときには読み込まれない
