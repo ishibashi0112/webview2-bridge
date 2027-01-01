@@ -471,6 +471,12 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
   - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **起動で失敗したら必ず理由を出す（2027-01-01、利用者が「進めて」。@ishibashi0112/cavo 0.2.0）**: モジュール登録を会社の PC で動かしたとき、設定ファイルの `\` を 1 つで書いただけで exe が何も出さずに終わった。2 回目からの起動は動いている exe に引数を渡してすぐ終わるので、窓を開く途中の例外は見えず、記録にも残っていなかった。アプリ側で約 100 行書いて直していたものを土台に入れた
+  - `Cavo.WinForms.CavoApplication`: 見本の `Program.cs` にあった二重起動の処理（`WindowsFormsApplicationBase`）を土台に移し、アプリは `CreateWindow`（起動の引数から窓を作る）だけを書く。窓を作る途中の例外は、`StartupException` ならその文を、ほかは要点と記録の場所を、TopMost の見えない親を付けたダイアログでいちばん手前に出し、`ErrorLog` に書く。`AllowSetForegroundWindow(-1)` で 2 回目の起動が前に出す権利を譲る。窓のスレッドの想定外の例外も知らせて記録に残し、exe は続ける（ほかの窓の入力を失わないため）。`WindowsFormsApplicationBase` は中に隠したので、アプリは `Microsoft.VisualBasic` を参照しなくてよい
+  - `Cavo.JsonSettings`: exe の隣の設定ファイルを読む。コメントと最後の `,` を許す。読めないときは行番号・その行・直し方（`\` が 1 つなら「2 つ重ねる」、値の形が違えば項目の名前）を書いた `StartupException`。窓を開くたびに読めば、exe を閉じずに直せる
+  - 画面の JavaScript の想定外のエラー（捕まえていない例外と Promise の失敗）を、`webView2Transport` が `{ cavo: "error" }` の postMessage で送り、`WebViewBridge` が同じ `ErrorLog` に書く。業務エラーは送らない。1 回の読み込みで 20 件まで
+  - 見本は `CavoApplication` と `JsonSettings`（`Sample.Host.settings.json`、既定の利用者だけ）に書き換えた。`*.settings.json` は `.gitignore`
+  - 確かめたこと（Linux）: `pnpm check`（C# のテスト 71 件、画面側とコマンドのテスト 22 件）。WinForms の動き（ダイアログが前に出るか、2 回目の起動、窓のスレッドの例外）は Windows でしか確かめられず、未確認
 - **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作、エラーの記録がファイルに残るか、窓を閉じる前の確認
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）

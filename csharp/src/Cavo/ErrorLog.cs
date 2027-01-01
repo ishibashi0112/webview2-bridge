@@ -17,9 +17,16 @@ namespace Cavo
 
         public string Folder { get; }
 
+        /// <summary>アプリの記録の場所 %LOCALAPPDATA%\アプリ名\logs。exe の起動と窓が同じ場所に書く</summary>
+        public static ErrorLog ForApp(string appName) =>
+            new ErrorLog(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), appName, "logs"));
+
         /// <summary>1 件書く。書けなくても例外は投げない（記録の失敗で、元のエラーの扱いを変えないため）</summary>
         /// <param name="where">どこで起きたか。例: "stock parts.search"</param>
-        public void Write(string where, Exception exception)
+        public void Write(string where, Exception exception) => Write(where, exception.ToString());
+
+        /// <summary>1 件書く。画面側のエラーなど、例外の形で無いもの</summary>
+        public void Write(string where, string text)
         {
             try
             {
@@ -29,7 +36,7 @@ namespace Cavo
                 lock (FileLock)
                 {
                     Directory.CreateDirectory(Folder);
-                    File.AppendAllText(file, $"{time} {where}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+                    File.AppendAllText(file, $"{time} {where}{Environment.NewLine}{text}{Environment.NewLine}{Environment.NewLine}");
                 }
             }
             catch (Exception ex)

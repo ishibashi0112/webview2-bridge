@@ -30,7 +30,7 @@ namespace Sample.Host
             ClientSize = new Size(1100, 720);
             Controls.Add(_webView);
 
-            _bridge = new WebViewBridge(_webView, new WebViewBridgeOptions("Cavo.Sample")
+            _bridge = new WebViewBridge(_webView, new WebViewBridgeOptions(Program.AppName)
             {
                 Screen = screen,
                 // 配布した exe を環境変数で別の URL に向けられないよう、開発サーバーへの接続は Debug だけ

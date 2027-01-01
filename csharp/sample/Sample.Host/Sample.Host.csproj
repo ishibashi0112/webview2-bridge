@@ -12,10 +12,12 @@
     <WebDistDir>$(MSBuildProjectDirectory)\..\web\dist</WebDistDir>
   </PropertyGroup>
   <ItemGroup>
-    <!-- .NET Framework に入っている部品。二重起動の検出（WindowsFormsApplicationBase）に使う -->
-    <Reference Include="Microsoft.VisualBasic" />
     <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
     <ProjectReference Include="..\..\src\Cavo.WinForms\Cavo.WinForms.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 設定ファイルがこのフォルダにあれば、exe の隣へ写す（開発 PC で dotnet run するとき）。配る PC では exe の隣に置く -->
+    <None Include="Sample.Host.settings.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Sample.Host.settings.json')" />
   </ItemGroup>
   <!-- 画面のビルド結果（web/dist）を exe の隣の wwwroot へコピーする。まだ画面をビルドしていなければ何もしない -->
   <Target Name="CopyWebDist" AfterTargets="Build" Condition="Exists('$(WebDistDir)\index.html')">

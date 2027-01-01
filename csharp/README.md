@@ -51,8 +51,8 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 | パス | 内容 | 配布 |
 |---|---|---|
-| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
-| `src/Cavo.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
+| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
+| `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
 | `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
 | `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
@@ -112,7 +112,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 見本を写して、名前を替えて使います。土台（`src/` と `client/`）は写さず、npm の `@ishibashi0112/cavo` から入れます。例は、アプリの名前が `Warehouse` の場合です。
 
 1. 新しいリポジトリに、このフォルダの `sample/`、`docs/`、`.claude/`、`AGENTS.md`、`CLAUDE.md`、`Directory.Build.props`、`global.json`、`.gitignore` を写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
-2. `sample` を `app` に、`Sample.Contract` などの 4 つのフォルダと `.csproj` を `Warehouse.Contract` などに変える
+2. `sample` を `app` に、`Sample.Contract` などの 4 つのフォルダと `.csproj`、`Sample.Host.settings.example.json` を `Warehouse.Contract` などに変える
 3. `app/`、`AGENTS.md`、`docs/`、`.claude/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
 4. `app/web/package.json` の `"@ishibashi0112/cavo": "workspace:*"` を `"@ishibashi0112/cavo": "catalog:"` にする
 5. 一番上に、次の `package.json` と `pnpm-workspace.yaml` を置く。`@ishibashi0112/cavo` の版は `pnpm-workspace.yaml` の 1 か所で決める
@@ -145,14 +145,14 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
       - app/web
 
     catalog:
-      '@ishibashi0112/cavo': 0.1.0
+      '@ishibashi0112/cavo': 0.2.0
 
     allowBuilds:
       esbuild: true
     ```
 
 6. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` に C# の土台が書き出される
-7. `ScreenForm.cs` の `"Cavo.Sample"` を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
+7. `Program.cs` の `AppName`（`"Cavo.Sample"`）を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
 8. `pnpm check` を通す。`src/` も含めて、すべてをコミットする
 
 `src/` は手で直しません。直すと `pnpm check` の最初の `cavo sync --check` が止めます。土台に足りない所があったら、アプリで直さず Cavo 本体に直しを頼みます。
