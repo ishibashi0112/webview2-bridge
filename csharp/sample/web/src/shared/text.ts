@@ -1,4 +1,4 @@
-import { isBusinessError } from "cavo-client";
+import { isBusinessError } from "cavo";
 
 export function yen(value: number): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} 円`;

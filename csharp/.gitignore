@@ -5,3 +5,6 @@ bin/
 obj/
 *.user
 .vs/
+# 画面側のコマンド（npm の cavo の bin）は、ビルドの結果ではないので入れる
+!client/bin/
+artifacts/

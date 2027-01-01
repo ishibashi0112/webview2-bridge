@@ -1,4 +1,4 @@
-import { hasUnsaved } from "cavo-client";
+import { hasUnsaved } from "cavo";
 import { useEffect, useState } from "react";
 import { PartStatus, type Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";

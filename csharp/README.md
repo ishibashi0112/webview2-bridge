@@ -37,7 +37,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 |---|---|---|
 | 配布する exe | `Microsoft.Web.WebView2` | WebView2 を使うための Microsoft 公式 SDK。避けられない |
 | 配布する exe | `System.Text.Json` | .NET 標準の JSON。4.8 には入っていないので公式パッケージで足す（関連を含めて DLL 9 個、約 1.3 MB）。すべて Microsoft 製 |
-| 画面側の土台（`client/`） | なし | — |
+| 画面側の土台（npm の `cavo`） | なし | — |
 | 見本の画面（`sample/web/`） | `react`、`react-dom` | 画面のライブラリ。別のものに替えられる |
 | 開発 PC だけ | Vite、TypeScript、xunit、.NET 8 以降の SDK | 配布物には入らない |
 
@@ -54,9 +54,12 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 | `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
 | `src/Cavo.WinForms` | WebView2 とつなぐ `WebViewBridge`（net48） | exe に入る |
 | `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
-| `client` | 画面側の通信路（WebView2 / HTTP / モック）。React などに依存しない | 画面に入る |
+| `client` | npm の `cavo`。画面側の通信路（WebView2 / HTTP / モック）と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
-| `tests` | C# のテスト。画面側のテストは `client/test` | — |
+| `tests` | C# のテスト。画面側とコマンドのテストは `client/test` | — |
+| `RELEASING.md` | npm の `cavo` を公開する手順 | — |
+
+作ったアプリには、土台を npm の `cavo` 1 つで届けます。画面側はふつうの npm のパッケージとして使い、C# の土台（`src/`）は `pnpm cavo sync` がアプリの `src/` に書き出します。
 
 ## 動かす
 
@@ -106,21 +109,68 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 
 ### 自分のアプリを始める
 
-見本を写して、名前を替えて使います。例は、アプリの名前が `Warehouse` の場合です。
+見本を写して、名前を替えて使います。土台（`src/` と `client/`）は写さず、npm の `cavo` から入れます。例は、アプリの名前が `Warehouse` の場合です。
 
-1. このフォルダの中身を、新しいリポジトリに写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
+1. 新しいリポジトリに、このフォルダの `sample/`、`docs/`、`.claude/`、`AGENTS.md`、`CLAUDE.md`、`Directory.Build.props`、`global.json`、`.gitignore` を写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
 2. `sample` を `app` に、`Sample.Contract` などの 4 つのフォルダと `.csproj` を `Warehouse.Contract` などに変える
-3. `app/`、`package.json`、`pnpm-workspace.yaml`、`AGENTS.md`、`docs/`、`.claude/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
-4. `ScreenForm.cs` の `"Cavo.Sample"` を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
-5. `pnpm install` と `pnpm check` を通す
+3. `app/`、`AGENTS.md`、`docs/`、`.claude/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
+4. `app/web/package.json` の `"cavo": "workspace:*"` を `"cavo": "catalog:"` にする
+5. 一番上に、次の `package.json` と `pnpm-workspace.yaml` を置く。`cavo` の版は `pnpm-workspace.yaml` の 1 か所で決める
 
-`src/`、`client/`、`tests/` は変えません。見本の画面（部品在庫、棚卸）は、書き方の手本として `add-screen` の手順から読まれます。
+    ```json
+    {
+      "name": "warehouse",
+      "private": true,
+      "type": "module",
+      "packageManager": "pnpm@11.18.0",
+      "scripts": {
+        "gen": "dotnet build app/Warehouse.Contract -v quiet -nologo",
+        "dev": "pnpm --filter warehouse-web dev",
+        "dev:http": "pnpm --filter warehouse-web dev:http",
+        "server": "dotnet run --project app/Warehouse.WebHost",
+        "build": "pnpm --filter warehouse-web build",
+        "build:exe": "pnpm build && dotnet build app/Warehouse.Host -c Release -nologo",
+        "check": "cavo sync --check && dotnet build app/Warehouse.Host -v quiet -nologo && dotnet build app/Warehouse.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
+        "typecheck": "pnpm -r typecheck",
+        "test": "pnpm -r --if-present test"
+      },
+      "devDependencies": {
+        "cavo": "catalog:"
+      }
+    }
+    ```
+
+    ```yaml
+    packages:
+      - app/web
+
+    catalog:
+      cavo: 0.1.0
+
+    allowBuilds:
+      esbuild: true
+    ```
+
+6. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` に C# の土台が書き出される
+7. `ScreenForm.cs` の `"Cavo.Sample"` を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
+8. `pnpm check` を通す。`src/` も含めて、すべてをコミットする
+
+`src/` は手で直しません。直すと `pnpm check` の最初の `cavo sync --check` が止めます。土台に足りない所があったら、アプリで直さず Cavo 本体に直しを頼みます。
+見本の画面（部品在庫、棚卸）は、書き方の手本として `add-screen` の手順から読まれます。
 自分の画面ができるまで残し、消すときは手順の中の「近い見本」を自分の画面に書き換えます。
+
+### 土台を新しくする
+
+1. `pnpm-workspace.yaml` の `catalog` で、`cavo` の版を上げる
+2. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` が新しい版に書き直され、git の差分で土台の何が変わったかが分かる
+3. `pnpm check` を通して、`src/` ごとコミットする
+
+画面側と C# の土台は同じ版になります。手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのままなので、版の変わり目で手引きが変わったときは、このフォルダから写し直します。
 
 ## React に縛られない
 
 画面と C# の間にあるのは、`Promise` を返す関数と、購読をやめる関数を返す `on` だけです。
-`client/`、`bridge.generated.ts`、`bridge.ts`、`mock.ts` は React を使っていないので、画面のライブラリを替えてもそのまま使えます。
+npm の `cavo`、`bridge.generated.ts`、`bridge.ts`、`mock.ts` は React を使っていないので、画面のライブラリを替えてもそのまま使えます。
 2026-12-31 に SolidJS 2.0.6 の画面から、これらのファイルを無変更で使えることを確かめました。
 
 ## あとから Web アプリにするとき

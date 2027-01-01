@@ -19,7 +19,7 @@ importers:
 
   sample/web:
     dependencies:
-      cavo-client:
+      cavo:
         specifier: workspace:*
         version: link:../../client
       react:

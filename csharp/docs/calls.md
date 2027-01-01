@@ -26,7 +26,7 @@
 
 ## 保存していない変更
 
-画面に入力の途中があるときは、`cavo-client` の `setUnsaved(true)` を呼び、保存したら `setUnsaved(false)` に戻します。
+画面に入力の途中があるときは、`cavo` の `setUnsaved(true)` を呼び、保存したら `setUnsaved(false)` に戻します。
 
 ```tsx
 useEffect(() => {

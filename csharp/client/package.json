@@ -1,11 +1,51 @@
 {
-  "name": "cavo-client",
-  "version": "0.0.0",
-  "private": true,
+  "name": "cavo",
+  "version": "0.1.0",
+  "description": "C# + WinForms + WebView2 のデスクトップアプリフレームワーク。画面側の通信路と、アプリに書き出す C# の土台",
+  "keywords": [
+    "webview2",
+    "winforms",
+    "csharp",
+    "desktop",
+    "framework"
+  ],
+  "license": "MIT",
+  "author": "ishibashi0112",
+  "homepage": "https://github.com/ishibashi0112/webview2-bridge/tree/main/csharp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ishibashi0112/webview2-bridge.git",
+    "directory": "csharp/client"
+  },
   "type": "module",
-  "description": "画面側の通信路。React などの UI ライブラリに依存しない。依存パッケージ 0",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "exports": "./src/index.ts",
+  "bin": {
+    "cavo": "./bin/cavo.mjs"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "lib",
+    "dotnet",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
   "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
     "test": "node --test \"test/*.test.ts\"",
     "typecheck": "tsc"
   },
