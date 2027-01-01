@@ -1,0 +1,10 @@
+# このフォルダだけを写して新しいアプリを始めるときにも使う
+node_modules/
+dist/
+bin/
+obj/
+*.user
+.vs/
+# 画面側のコマンド（npm の @ishibashi0112/cavo の bin）は、ビルドの結果ではないので入れる
+!client/bin/
+artifacts/

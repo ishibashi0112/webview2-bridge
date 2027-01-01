@@ -426,6 +426,53 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - **テスト**: `e2e/screen/windows.spec.ts` 1 件（右に開く → `waitForWindow` で `#/parts` の窓 → `window: parts-right`・`transport: memory`・`window.opener` → 子で検索して 3 件 → もう一度押しても popup が増えず状態が残る → 閉じるボタンで閉じる）。名前を外すと落ちることを確認した。api / host のテストは足していない（実機の複数ウィンドウは §14 の手順で確かめる）
 - 検証（Linux、Claude Code on the web）: `pnpm -r typecheck`、`pnpm -r test`（client 40、gen 49、test 48、create 4、web screen 10）、`pnpm gen:check`（7 files）、`dotnet build dotnet/WebView2Bridge.sln`（Debug / Release とも 0 警告）、`dotnet test dotnet/WebView2Bridge.Contract.Tests`（19 件）、`pnpm gen init` で作ったアプリの `dotnet build -c Release`（`Bridge/` の 3 ファイル込みで 0 警告）。**WebView2 での動作は Windows 実機で未確認**（§14「サブウィンドウ（A）を Windows で確認する項目」）
 
+**C# だけで書くフレームワーク Cavo（`csharp/`）を追加（2026-12-31）**
+- **名前は Cavo（2027-01-01、利用者が決定）**。由来は「C# の C と、WebView の V を、1 本でつないだ名前」。それまでの仮の名前は ProtoBridge。環境変数は `CAVO_DEV_URL` / `CAVO_DEV`、契約のエラーは `CAVO001`（VB 版の `WEBVIEW2_BRIDGE_*` とは別）。`[BridgeApi]`、`bridge.parts.search()`、`WebViewBridge` の bridge は役割を表す語なので残す
+- **ロゴは「1 本の線で cavo と書く」表記（2027-01-01、利用者が案 A を選択）**。`csharp/assets/` に明るい背景用と暗い背景用を置き、README の先頭で `prefers-color-scheme` により出し分ける。見本の画面と exe のアイコンには使わない（作るアプリの顔は、それぞれのアプリで決めるため）
+- 背景: 社内で VB.NET → C# と、画面の Web 化が通りそうになった。VB 版は実プロジェクトで未使用なので、混在移行はせず、C# だけの最小版を別に作る。VB 版（`dotnet/`、`packages/`、`apps/`）は変えない。`csharp/` は pnpm のワークスペースも .NET の設定も独立していて、フォルダごと別のリポジトリへ移せる
+- 利用者の要望: 外部ライブラリの依存を極力避ける（zod も外したい）、対象は Vite + React だが SolidJS 2.0 などへも移れるようにする、いつでも Web アプリへ進める
+- **契約の正は C# の interface とクラス**（VB 版は zod）。TypeScript の型は `Cavo.TypeGen` がビルドした DLL をリフレクションで読んで作る。C# 側のコード生成は無い。理由: (1) zod / tsx / JSON Schema / VB 出力の 4 段が要らなくなる、(2) 書くのは C# の開発者、(3) Web へ移っても同じ DLL を ASP.NET Core から使える。失うのは画面側の実行時検証で、代わりに C# 側が型と必須を場所つきで確かめる。TypeScript を正にする案は、TS の型の解析が重く、C# の生成も要るので見送り
+- 契約のビルド後に TypeGen を自動で走らせる（`Sample.Contract.csproj` の `GenerateTypeScript`）。生成忘れが起きない。使えない型は `error CAVO001` としてビルドを止める
+- **使える型の規則は `ContractType` の 1 か所**。JSON の読み書きと型生成の両方がこれを見るので、流れる JSON と TS の型が食い違わない。`?` の有無（参照型はコンパイラーが付ける NullableAttribute を読む）が「省略できるか」を決める
+- **JSON は System.Text.Json（NuGet、10.0.x）**。最初は依存を減らすため約 470 行で自作したが、利用者から「世界標準のものなら自作しなくてよい。バランスは任せる」とあり、同日に置き換えた。`Json.cs` は契約に合わせる設定だけの約 100 行。必須かどうかは `ContractType` の判定を `JsonTypeInfo` の Modifier で伝える
+  - Newtonsoft.Json ではなくこちらにした理由: (1) Microsoft 製で、配布物の提供元が Microsoft だけになる、(2) 既定で厳格（RFC 8259 どおり。Newtonsoft は単一引用符や余分なカンマも通す）、(3) 新しい .NET には標準で入っていて、Web へ移ると依存が消える、(4) C# の `?` を見る機能がある。代わりに 4.8 では関連を含めて DLL が 9 個（約 1.3 MB）増える（Newtonsoft なら 1 個）
+  - 版は LTS に合わせる（10.0.x は 2028 年 11 月まで）。`NuGetAuditMode=all` で、間接的なものも含めて既知の脆弱性をビルド時に警告する（脆弱性のある 8.0.3 で NU1903 が出ることを確認）
+- **自作のままにしたもの**: Dispatcher（約 170 行）は、標準品の StreamJsonRpc だと MessagePack や Newtonsoft.Json など 12 個のパッケージに直接依存し、使う機能に対して大きい。TypeGen（約 250 行）は開発 PC でだけ動き、配布物に入らない。client（約 250 行）は `postMessage` / `fetch` / `EventSource` の薄い包み
+- **日時は `DateTime` を使える**（VB 版は文字列のまま）。時差つきは現地時刻に直し、時差なしはそのまま。`toISOString()` の UTC が 9 時間ずれて DB に入るのを防ぐ
+- **実装は `Task.Run` で別スレッド**（VB 版は UI スレッド）。同期の DB 呼び出しで窓が固まらないようにし、Web サーバーと同じ条件にする。ダイアログは `RunOnUiThreadAsync`
+- 自分の画面（開始 URL と同じオリジン）以外からの呼び出しは無視し、外部へのリンクは既定のブラウザで開く。想定外の例外の内容は、開発モード以外では画面へ返さない
+- 応答待ちの時間切れは既定なし（VB 版は 30 秒）。ダイアログや重い処理を途中で失敗にしないため
+- C# には xunit のテストを書く（VB 版の「テストは TypeScript だけ」の例外。契約の規則と型生成を C# で持つため）
+- **画面ごとに exe ではなく、業務ごとに 1 つの exe**（2026-12-31）。背景: 社内の今の構成は「メニュー（ランチャー）でログイン → 画面ごとの exe を引数つきで起動」で、WebView2 にするとメモリが増えるのを利用者が心配している。画面は `web/src/screens/<画面>/` に分け、`Host.exe <画面> --user <番号>` で開く。2 回目の起動は動いている exe に引数を渡して窓を足す。ランチャーと未移行の VB の画面はそのまま使えるので、1 画面ずつ移せる
+  - 二重起動の検出と引数の受け渡しは自作せず `Microsoft.VisualBasic.ApplicationServices.WindowsFormsApplicationBase`（.NET Framework に標準で入っていて、新しい .NET の WinForms にもある）。`Run` は exe のアセンブリから呼ぶ（呼び出し元のアセンブリで「同じアプリか」を決めるので、共通の DLL に入れると全アプリが 1 つに見える）
+  - 窓（`ScreenForm`）は全画面で共通。タイトルは画面の `document.title` に合わせ、画面の一覧は `web/src/screens/index.ts` の 1 か所だけに持つ。画面は動的 import なので、開いた画面のコードだけが読み込まれる
+  - メモリの目安（Linux の Chromium、見本の画面、ブラウザ部分の PSS。WebView2 の実測ではない）: 1 画面 約 210 MB、5 画面を別々のブラウザ 約 560 MB、5 画面を 1 つのブラウザ 約 360 MB
+- **ログインしている人は C# の `ICurrentUser` だけが知る**。画面からは受け取らない（書き換えられるため）。exe は窓ごとに固定、Web サーバーではリクエストごと。引数の社員番号は打ち替えられるので、本番は Windows のログオン名か、メニューが DB に書く使い捨ての番号にする（`csharp/docs/launch.md`）。今のランチャーが何を渡しているかは未確認
+- **目的の再確認（2026-12-31、利用者）**: VB.NET + WinForms からの移り先として、C# の処理と Web の画面を分けたアプリの骨組みを作る。自分だけでなくほかの人も使え、AI がこの骨組みの流儀で開発できるように、手引きやスキルを同梱する（Next.js のように）。範囲は 2 段階: (1) 会社の PC で見本を動かし、実在の 1 画面を置き換えて社内に見せる、(2) 新しいアプリを 1 コマンドで作れるようにし（手引きも同梱）、作者以外の人が手引きと AI だけで 1 画面作れるようにする。ログイン方式やランチャー、残りの画面の移行は、骨組みを使う各アプリの話として含めない
+- **見せ方（2027-01-01、利用者）**: VB.NET からの移行は作る側の動機で、使う第三者には「C# + WinForms + WebView2 のデスクトップアプリフレームワーク」として見せる。あとから Web アプリにしやすいことは、控えめに触れてよい。そのため `csharp/` の文書とコメントには VB.NET や社内の事情を書かず、`migrate-vb-screen` スキルはリポジトリ直下の `.claude/skills/` に置く（`csharp/` だけを切り出しても付いていかない）。見本の exe は引数なしで画面の一覧が開く
+- **Visual Studio を前提にしない（2027-01-01、利用者）**: VS も designer も使いたくないとの希望。`csharp/` のプロジェクトは最初からすべて SDK スタイルで designer のファイルも無かったが、.sln があったので消した。`.sln` の役目は「まとめてビルドする」だけだったので、`pnpm check`（exe、Web サーバー、テスト）と `pnpm build:exe`（画面 + Release の exe）で足りる。`.slnx` も置かない
+  - VS Code の C# Dev Kit は .NET Framework に対応していない（Microsoft の FAQ に明記）。使うのは拡張機能「C#」の方。4.8 の exe のデバッグは launch.json の `type: "clr"` で、64 ビットと portable PDB に限りできるとされる（未確認）。`Sample.Impl` は Web サーバーを通せば新しい .NET として調べられる
+- **AI 向けの手引き**: 毎回読ませる決まりは `csharp/AGENTS.md`（`CLAUDE.md` は `@AGENTS.md` で読み込むだけ）、詳しい決まりは `csharp/docs/`、手順の長い作業だけを `csharp/.claude/skills/`（`add-screen`）に置く。Next.js 16.5 の説明書にある分け方（知識は同梱の説明書と AGENTS.md、スキルは手順のある作業）にならった。人向けと AI 向けに同じ内容を 2 つ書かない
+  - `add-screen` のとおりに入庫の画面を試しに足し、モックと本物の C# の両方で動くことを確かめた（試作はコミットしていない）。書き忘れは、モックは型チェック、API の登録は起動時のエラーで見つかる。`migrate-vb-screen` の VB の挙動は、VB のコンパイラーで動かして確かめた
+  - API の登録は `Sample.Impl/Apis.cs` の 1 か所にした（exe と Web サーバーで共通）。変更後の確認は `pnpm check` の 1 コマンド
+- 入れていないもの: 画面から別の画面を開く機能、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
+- 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 62 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
+- .NET Framework 4.8 用にビルドした契約・実装・Dispatcher・System.Text.Json は Mono 6.8 で動かし、上の WebView2 相当の操作が通った（Mono は 4.8 の互換実装で、本物の 4.8 ではない）。1 万件の一覧（1.4 MB）で書く 20 ms 台 / 読む 50〜60 ms
+- **Windows 11 実機で exe の起動を確認（2027-01-01、利用者）**。画面の一覧が開き、画面の切り替えもできたが、とても遅かった
+  - 原因は架空のホスト名 `app.local`。WebView2 SDK の `SetVirtualHostNameToFolderMapping` の説明に「`.local` は移動のときに遅れることがあるので避ける」とある。画面の切り替えは 6 ファイルを読み直すので、待ちが重なる。`app.example` に変えたところ、実機で問題ない速さになった（同日、利用者が確認）。Linux の Chromium では、同じ 6 ファイルの切り替えが 0.1 秒前後
+  - VB 版（`dotnet/`、`templates/myapp/`）も `app.local` のまま。使うときは同じように直す
+- **実在の画面を別の Claude が手引きだけで作った結果からの直し（2027-01-01）**: (1) 想定外のエラーが配った exe では残らなかったので、`Cavo.ErrorLog` を足し、`WebViewBridge` が自動で `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に書く。アプリ側で足すものは無い。(2) 仮のデータを C# の結果から作る方法を `docs/mock.md` に書いた（見本は項目が少ないので手書きのまま）。Windows の `pnpm` では `名前=値 コマンド` が動かないので `dotnet test -e` を使う。(3) 大きなグリッド部品を 1 つ使うと 500 kB の警告が出るため、見本の Vite の上限を 1000 kB にした。(4) 新しいアプリの始め方を README に手順で書き、写しで `pnpm check` が通ることを確かめた。1 コマンドで作れる雛形は段階 2 のまま
+- **保存していない変更の確認（2027-01-01、同じ作り直しの第 2 段から）**: 画面は client の `setUnsaved(true / false)` を呼ぶだけ。別の画面への移動・再読込・ブラウザのタブは `beforeunload`（ブラウザ標準）、exe の窓は `WebViewBridge.HasUnsavedChanges` を `ScreenForm` の `FormClosing` で見る。窓を閉じても `beforeunload` は起きないので 2 本立てにした。契約には足さず、`postMessage` の決まった文字列 2 つで伝える。exe の中で別の画面へ移るときも、入力が消えるのは同じなので確認する。確認のダイアログ（`shared/dialog.ts`）は見た目がアプリごとに違うため、土台ではなく見本に置いた。書く操作は仮のデータで真似せず `pnpm server` で試す（`docs/mock.md`）
+- **土台を npm の `@ishibashi0112/cavo` 1 つで届ける（2027-01-01、利用者がカードで「土台の届け方から」を選択）**: それまではアプリごとに `src/` と `client/` を写していて、モジュール登録の写しは同じ日に足した `ErrorLog` をもう持っていなかった。`csharp/client` を npm の `@ishibashi0112/cavo`（0.1.0）にし、画面側の通信路（`dist/`）と C# の土台の写し（`dotnet/`。`Cavo`、`Cavo.WinForms`、`Cavo.TypeGen`、`Directory.Build.props`）を入れる。アプリでは `pnpm cavo sync` が `src/` に書き出し、`pnpm cavo sync --check`（アプリの `pnpm check` の最初）が違いを止める。版はアプリの `pnpm-workspace.yaml` の `catalog` 1 か所で決め、画面側と C# の土台を同じ版にする
+  - 名前はスコープ付き。スコープ無しの `cavo` は、公開のときに npm が「既存のパッケージ（case、save、nano など）と似すぎている」として 403 で断った（2027-01-01）。npm が勧めた `@ishibashi0112/cavo` にした。フレームワークの名前 Cavo と、コマンドの `cavo`（`pnpm cavo sync`）は変えない。この検査は公開するときにだけ働くので、`npm view` で 404 でも通るとは限らない（`create-cavo` も同じ）
+  - NuGet にしなかった理由: VB 版で「Mac と会社 PC はこまめに同期できないので、管理するパッケージは少ないほどよい」と npm 1 系統にした（上の「NuGet 保留」）のが Cavo にも当てはまる。土台のソースがアプリの中にあるので、AI も人も読める。VB 版の gen + `vb-runtime/` と同じ流れ
+  - 書き出しは土台が持つ 3 つのフォルダと `Directory.Build.props`、`README.md`（版と「手で直さない」）だけで、`src/` のほかのファイルには触らない。`bin`・`obj` は見ない。Windows の git が改行を CRLF にしても同じとみなす。Cavo 本体のリポジトリ（`node_modules` の外から動かしたとき）では書き出さない
+  - `src/Directory.Build.props` を足した。上のフォルダの `Directory.Build.props` を先に読み、LangVersion 12、Nullable、Mac / Linux 用の `EnableWindowsTargeting` を決める。アプリ側の設定が違っても土台は同じにビルドされる
+  - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
+  - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
+  - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作、エラーの記録がファイルに残るか、窓を閉じる前の確認
+
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
 
 ```markdown

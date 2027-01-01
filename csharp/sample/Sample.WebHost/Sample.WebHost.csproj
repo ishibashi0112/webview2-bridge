@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    同じ Sample.Impl を Web サーバーで動かす見本。exe の利用者には配らない。
+    Web アプリにするときの形を示すのと、Windows 以外の開発 PC で本物の C# と画面をつなぐのに使う。
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
+  </ItemGroup>
+</Project>

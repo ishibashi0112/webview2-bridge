@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    業務の処理（DB やファイルとのやり取り）。WinForms も WebView2 も参照しない。
+    netstandard2.0 にしておくと、exe（.NET Framework 4.8）からも Web サーバー（新しい .NET）からも同じ DLL を使える。
+    .NET Framework 専用の DB ドライバーが必要なら net48 に変える（Web アプリにするときに新しい .NET 用のドライバーへ替える）。
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Contract\Sample.Contract.csproj" />
+  </ItemGroup>
+</Project>

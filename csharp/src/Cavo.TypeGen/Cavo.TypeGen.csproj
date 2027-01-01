@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 契約の DLL を読んで TypeScript の型を書き出すコマンド。開発 PC だけで動き、配布物には入らない -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- .NET 8 が無く新しい版だけがある PC でも動かす -->
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cavo\Cavo.csproj" />
+  </ItemGroup>
+</Project>
