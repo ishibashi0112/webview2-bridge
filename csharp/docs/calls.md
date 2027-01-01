@@ -24,6 +24,38 @@
 ファイル選択などのダイアログは窓のスレッドで開く必要があり、業務の処理（`Sample.Impl`）は WinForms を参照しません。
 `Sample.Impl` に interface（例: `IFilePicker`）を作り、`Sample.Host` で `bridge.RunOnUiThreadAsync(...)` を使って実装して渡します。
 
+## 保存していない変更
+
+画面に入力の途中があるときは、`cavo-client` の `setUnsaved(true)` を呼び、保存したら `setUnsaved(false)` に戻します。
+
+```tsx
+useEffect(() => {
+  setUnsaved(changed);
+  return () => setUnsaved(false);
+}, [changed]);
+```
+
+`true` の間は、次のときに確認が出ます。画面ごとに確認を書く必要はありません。
+
+| とき | 確認を出すもの |
+|---|---|
+| exe の窓を閉じる | `ScreenForm.cs`。`WebViewBridge.HasUnsavedChanges` を見る |
+| 別の画面へ移る、再読込する、ブラウザのタブを閉じる | ブラウザ標準の確認。文面は変えられない |
+
+画面を移らずに入力欄だけを閉じるときは、`hasUnsaved()` を見て自分で確認を出します（`StockScreen.tsx` の `select`）。
+
+## 確認と知らせのダイアログ
+
+`web/src/shared/dialog.ts` の `confirmDialog` と `noticeDialog` を使います。`window.confirm` と `alert` は使いません。
+
+```ts
+if (!(await confirmDialog("確定すると元に戻せません。確定しますか？", "確定する"))) return;
+```
+
+- 進むボタンの文字は「OK」ではなく、することを書く（「確定する」「捨てる」）
+- 最初は［キャンセル］が選ばれている。Enter を続けて押しても進まない
+- React で自分のダイアログを書くときは、`showModal()` の後に、最初に選ぶボタンへ `focus()` する。React の `autoFocus` は `showModal()` より先に動くので、先頭のボタンが選ばれてしまう
+
 ## 通知（C# から画面へ）
 
 ```csharp

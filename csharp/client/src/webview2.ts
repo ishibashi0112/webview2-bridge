@@ -16,7 +16,7 @@ interface Pending {
   reject(error: unknown): void;
 }
 
-function findWebView2(): WebView2 | undefined {
+export function findWebView2(): WebView2 | undefined {
   return (globalThis as { chrome?: { webview?: WebView2 } }).chrome?.webview;
 }
 

@@ -1,6 +1,8 @@
+import { hasUnsaved } from "cavo-client";
 import { useEffect, useState } from "react";
 import { PartStatus, type Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";
+import { confirmDialog } from "../../shared/dialog.ts";
 import { Header } from "../../shared/Header.tsx";
 import { messageOf, yen } from "../../shared/text.ts";
 import { EditPanel } from "./EditPanel.tsx";
@@ -11,9 +13,8 @@ export default function StockScreen() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState<PartStatus | "">("");
   const [items, setItems] = useState<Part[]>();
-  const [selectedNo, setSelectedNo] = useState<string>();
+  const [selected, setSelected] = useState<Part>(); // 絞り込みで一覧から消えても、編集は続けられる
   const [error, setError] = useState<string>();
-  const selected = items?.find((p) => p.partNo === selectedNo);
 
   useEffect(() => {
     let stale = false; // 後から打った条件の結果を、前の検索の遅れた応答で上書きしない
@@ -32,6 +33,13 @@ export default function StockScreen() {
       clearTimeout(timer);
     };
   }, [keyword, status]);
+
+  /** 編集する部品を替える。省略すると編集を閉じる */
+  async function select(part?: Part) {
+    if (part?.partNo === selected?.partNo) return;
+    if (hasUnsaved() && !(await confirmDialog("変更を保存していません。捨ててもよいですか？", "捨てる"))) return;
+    setSelected(part);
+  }
 
   return (
     <div className="app">
@@ -77,9 +85,9 @@ export default function StockScreen() {
           </thead>
           <tbody>
             {items?.map((p) => (
-              <tr key={p.partNo} aria-selected={p.partNo === selectedNo}>
+              <tr key={p.partNo} aria-selected={p.partNo === selected?.partNo}>
                 <td>
-                  <button type="button" className="link" onClick={() => setSelectedNo(p.partNo)}>
+                  <button type="button" className="link" onClick={() => select(p)}>
                     {p.partNo}
                   </button>
                 </td>
@@ -106,8 +114,11 @@ export default function StockScreen() {
           <EditPanel
             key={selected.partNo}
             part={selected}
-            onSaved={(saved) => setItems((list) => list?.map((p) => (p.partNo === saved.partNo ? saved : p)))}
-            onClose={() => setSelectedNo(undefined)}
+            onSaved={(saved) => {
+              setSelected(saved);
+              setItems((list) => list?.map((p) => (p.partNo === saved.partNo ? saved : p)));
+            }}
+            onClose={() => select()}
           />
         )}
       </main>

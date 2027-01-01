@@ -56,3 +56,16 @@ const parts = (partsJson as SearchPartsResponse).items;
 ```
 
 C# の処理か元のデータを変えたら `pnpm mock` で作り直し、JSON もコミットします。
+
+## 保存や確定など、書く操作
+
+番号を採る、いくつもの表をまとめて直すといった処理は、`mock.ts` で真似をしません。同じ業務の決まりを 2 か所に書くことになり、ずれていくためです。
+仮のデータでは、試し方を伝えるエラーを返します。
+
+```ts
+save: () => {
+  throw businessError("仮のデータでは保存できません。pnpm server と pnpm dev:http で試してください");
+},
+```
+
+`pnpm server` は本物の C# を仮の DB で動かすので、保存した後の表示まで確かめられます。見本の在庫の保存のように、値を 1 つ書き換えるだけなら `mock.ts` に書いて構いません。

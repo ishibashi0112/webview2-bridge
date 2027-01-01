@@ -1,5 +1,5 @@
-import { errorField, isBusinessError } from "cavo-client";
-import { useState, type FormEvent } from "react";
+import { errorField, isBusinessError, setUnsaved } from "cavo-client";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";
 
@@ -15,6 +15,13 @@ export function EditPanel({ part, onSaved, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<{ message: string; field?: string }>();
+
+  // 変更がある間は、窓を閉じる前と画面を移る前に確認が出る
+  const changed = Number(qty) !== part.qty || note.trim() !== (part.note ?? "").trim();
+  useEffect(() => {
+    setUnsaved(changed);
+    return () => setUnsaved(false);
+  }, [changed]);
 
   async function save(e: FormEvent) {
     e.preventDefault();

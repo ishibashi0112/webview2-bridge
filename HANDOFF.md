@@ -462,7 +462,8 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 原因は架空のホスト名 `app.local`。WebView2 SDK の `SetVirtualHostNameToFolderMapping` の説明に「`.local` は移動のときに遅れることがあるので避ける」とある。画面の切り替えは 6 ファイルを読み直すので、待ちが重なる。`app.example` に変えたところ、実機で問題ない速さになった（同日、利用者が確認）。Linux の Chromium では、同じ 6 ファイルの切り替えが 0.1 秒前後
   - VB 版（`dotnet/`、`templates/myapp/`）も `app.local` のまま。使うときは同じように直す
 - **実在の画面を別の Claude が手引きだけで作った結果からの直し（2027-01-01）**: (1) 想定外のエラーが配った exe では残らなかったので、`Cavo.ErrorLog` を足し、`WebViewBridge` が自動で `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に書く。アプリ側で足すものは無い。(2) 仮のデータを C# の結果から作る方法を `docs/mock.md` に書いた（見本は項目が少ないので手書きのまま）。Windows の `pnpm` では `名前=値 コマンド` が動かないので `dotnet test -e` を使う。(3) 大きなグリッド部品を 1 つ使うと 500 kB の警告が出るため、見本の Vite の上限を 1000 kB にした。(4) 新しいアプリの始め方を README に手順で書き、写しで `pnpm check` が通ることを確かめた。1 コマンドで作れる雛形は段階 2 のまま
-- **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作
+- **保存していない変更の確認（2027-01-01、同じ作り直しの第 2 段から）**: 画面は client の `setUnsaved(true / false)` を呼ぶだけ。別の画面への移動・再読込・ブラウザのタブは `beforeunload`（ブラウザ標準）、exe の窓は `WebViewBridge.HasUnsavedChanges` を `ScreenForm` の `FormClosing` で見る。窓を閉じても `beforeunload` は起きないので 2 本立てにした。契約には足さず、`postMessage` の決まった文字列 2 つで伝える。exe の中で別の画面へ移るときも、入力が消えるのは同じなので確認する。確認のダイアログ（`shared/dialog.ts`）は見た目がアプリごとに違うため、土台ではなく見本に置いた。書く操作は仮のデータで真似せず `pnpm server` で試す（`docs/mock.md`）
+- **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作、エラーの記録がファイルに残るか、窓を閉じる前の確認
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
 

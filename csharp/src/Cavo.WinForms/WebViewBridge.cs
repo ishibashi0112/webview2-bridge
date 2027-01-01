@@ -43,6 +43,9 @@ namespace Cavo.WinForms
         /// <summary>想定外のエラーの記録（%LOCALAPPDATA%\アプリ名\logs）。画面から呼ばれた処理の例外は、自動でここに残る</summary>
         public ErrorLog ErrorLog { get; }
 
+        /// <summary>画面に保存していない変更があるか（画面側の setUnsaved）。窓を閉じる前の確認に使う</summary>
+        public bool HasUnsavedChanges { get; private set; }
+
         private string AppDataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), _options.AppName);
 
         /// <summary>WebView2 を準備して画面を開く。Form の Load から 1 回だけ呼ぶ</summary>
@@ -63,6 +66,7 @@ namespace Cavo.WinForms
             _core.Settings.AreHostObjectsAllowed = false;
             _core.Settings.IsStatusBarEnabled = false;
             _core.WebMessageReceived += OnWebMessageReceived;
+            _core.ContentLoading += OnContentLoading;
             _core.NavigationStarting += OnNavigationStarting;
             _core.NewWindowRequested += OnNewWindowRequested;
 
@@ -99,6 +103,7 @@ namespace Cavo.WinForms
         {
             if (_core == null) return;
             _core.WebMessageReceived -= OnWebMessageReceived;
+            _core.ContentLoading -= OnContentLoading;
             _core.NavigationStarting -= OnNavigationStarting;
             _core.NewWindowRequested -= OnNewWindowRequested;
             _core = null;
@@ -108,6 +113,11 @@ namespace Cavo.WinForms
         {
             if (!IsAppUrl(e.Source)) return; // 自分の画面以外からは C# を呼ばせない
             var request = e.WebMessageAsJson;
+            if (request == "\"cavo:unsaved\"" || request == "\"cavo:saved\"")
+            {
+                HasUnsavedChanges = request == "\"cavo:unsaved\""; // 続けて届いても順番が入れ替わらないよう、別スレッドに渡さない
+                return;
+            }
             try
             {
                 // DB の処理などで窓が固まらないよう、実装は別スレッドで動かす
@@ -119,6 +129,9 @@ namespace Cavo.WinForms
                 ErrorLog.Write($"{_options.Screen} 応答", ex);
             }
         }
+
+        /// <summary>別の画面に移った、または再読込した。前の画面の変更はもう無い</summary>
+        private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e) => HasUnsavedChanges = false;
 
         private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
         {

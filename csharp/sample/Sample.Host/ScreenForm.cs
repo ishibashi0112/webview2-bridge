@@ -40,6 +40,7 @@ namespace Sample.Host
             Apis.Register(_bridge.Dispatcher, db, new FixedUser(user), _bridge);
 
             Load += OnLoad;
+            FormClosing += OnFormClosing;
             FormClosed += (_, _) => _bridge.Dispose();
         }
 
@@ -63,6 +64,13 @@ namespace Sample.Host
                 MessageBox.Show(this, ex.Message, "画面を開けませんでした", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Close();
             }
+        }
+
+        private void OnFormClosing(object? sender, FormClosingEventArgs e)
+        {
+            if (!_bridge.HasUnsavedChanges) return;
+            var answer = MessageBox.Show(this, "保存していない変更があります。閉じてもよいですか？", Text, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (answer != DialogResult.OK) e.Cancel = true;
         }
     }
 }

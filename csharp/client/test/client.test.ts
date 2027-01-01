@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, test } from "node:test";
-import { BridgeError, businessError, errorField, hasWebView2, httpTransport, isBusinessError, mockTransport, webView2Transport } from "../src/index.ts";
+import { afterEach, beforeEach, describe, test } from "node:test";
+import { BridgeError, businessError, errorField, hasUnsaved, hasWebView2, httpTransport, isBusinessError, mockTransport, setUnsaved, webView2Transport } from "../src/index.ts";
 
 interface Api {
   parts: { search(request: { keyword?: string }): Promise<{ items: string[] }>; clear(): Promise<void> };
@@ -86,6 +86,39 @@ describe("webView2Transport", () => {
   test("ブラウザでは使えない", () => {
     assert.equal(hasWebView2(), false);
     assert.throws(() => webView2Transport());
+  });
+});
+
+describe("setUnsaved", () => {
+  // ブラウザの window の代わり。beforeunload が止められたかを返す
+  const target = new EventTarget();
+  const leave = () => !target.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+  const globals = globalThis as Record<string, unknown>;
+  beforeEach(() => {
+    globals["addEventListener"] = target.addEventListener.bind(target);
+    globals["removeEventListener"] = target.removeEventListener.bind(target);
+  });
+  afterEach(() => {
+    setUnsaved(false);
+    for (const name of ["addEventListener", "removeEventListener", "chrome"]) delete globals[name];
+  });
+
+  test("true の間だけ画面を離れる前に確認し、exe の窓には変わったときだけ伝える", () => {
+    const sent: unknown[] = [];
+    globals["chrome"] = { webview: { postMessage: (message: unknown) => sent.push(message), addEventListener: () => {} } };
+    assert.equal(leave(), false);
+    setUnsaved(true);
+    setUnsaved(true);
+    assert.equal(hasUnsaved(), true);
+    assert.equal(leave(), true);
+    setUnsaved(false);
+    assert.equal(leave(), false);
+    assert.deepEqual(sent, ["cavo:unsaved", "cavo:saved"]);
+  });
+
+  test("ブラウザでも使える", () => {
+    setUnsaved(true);
+    assert.equal(leave(), true);
   });
 });
 
