@@ -458,7 +458,10 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 - 入れていないもの: 画面から別の画面を開く機能、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
 - 確認済み（Linux）: `dotnet build` 0 警告、C# のテスト 62 件、client のテスト 10 件。見本の画面を Chromium で操作し、モック / HTTP（本物の C#）/ WebView2 相当（`postMessage` を本物の `Dispatcher.HandleAsync` につないだもの）の 3 通りで、検索・業務エラー・保存・通知が動いた。SolidJS 2.0.6 の画面でも、土台を無変更で使って同じことを確かめた
 - .NET Framework 4.8 用にビルドした契約・実装・Dispatcher・System.Text.Json は Mono 6.8 で動かし、上の WebView2 相当の操作が通った（Mono は 4.8 の互換実装で、本物の 4.8 ではない）。1 万件の一覧（1.4 MB）で書く 20 ms 台 / 読む 50〜60 ms
-- **未確認: Windows 実機での exe の起動**（`Sample.Host` と `WebViewBridge` はビルドだけ。2 回目の起動で窓が増えて前に出るかも含む）。手順は `csharp/README.md`「動かす」
+- **Windows 11 実機で exe の起動を確認（2027-01-01、利用者）**。画面の一覧が開き、画面の切り替えもできたが、とても遅かった
+  - 原因とみているのは架空のホスト名 `app.local`。WebView2 SDK の `SetVirtualHostNameToFolderMapping` の説明に「`.local` は移動のときに遅れることがあるので避ける」とある。画面の切り替えは 6 ファイルを読み直すので、待ちが重なる。`app.example` に変えた（実機での効果は未確認）。Linux の Chromium では、同じ 6 ファイルの切り替えが 0.1 秒前後
+  - VB 版（`dotnet/`、`templates/myapp/`）も `app.local` のまま。使うときは同じように直す
+- **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）
 

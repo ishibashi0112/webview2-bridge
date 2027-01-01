@@ -15,8 +15,12 @@ namespace Cavo.WinForms
     /// </summary>
     public sealed class WebViewBridge : IBridgeEmitter, IDisposable
     {
-        /// <summary>exe の中だけで通じる架空のホスト名。外には通信しない</summary>
-        private const string VirtualHost = "app.local";
+        /// <summary>
+        /// exe の中だけで通じる架空のホスト名。外には通信しない。
+        /// 末尾を .local にすると、画面を開くたびに待ちが入って遅い（WebView2 の説明書に避けるよう書かれている）。
+        /// .example は実在しないと決められている名前（RFC 6761）
+        /// </summary>
+        private const string VirtualHost = "app.example";
 
         private readonly WebView2 _webView;
         private readonly WebViewBridgeOptions _options;
