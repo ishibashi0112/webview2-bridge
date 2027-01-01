@@ -8,3 +8,5 @@ obj/
 # 画面側のコマンド（npm の @ishibashi0112/cavo の bin）は、ビルドの結果ではないので入れる
 !client/bin/
 artifacts/
+# 設定ファイル。接続文字列などを書くので入れない（書き方は *.settings.example.json）
+*.settings.json

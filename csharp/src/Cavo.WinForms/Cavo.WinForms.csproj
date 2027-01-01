@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- WinForms の窓に置いた WebView2 と Dispatcher をつなぐ。外部パッケージは Microsoft 公式の WebView2 だけ -->
+  <!-- exe の起動（CavoApplication）と、WinForms の窓に置いた WebView2 と Dispatcher をつなぐ部品。外部パッケージは Microsoft 公式の WebView2 だけ -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <!-- .NET Framework に入っている部品。二重起動の検出と引数の受け渡し（CavoApplication）に使う。名前空間は VisualBasic だが、C# からも使える -->
+    <Reference Include="Microsoft.VisualBasic" />
     <ProjectReference Include="..\Cavo\Cavo.csproj" />
   </ItemGroup>
 </Project>

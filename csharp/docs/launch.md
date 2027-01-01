@@ -19,7 +19,45 @@ Sample.Host.exe stock --user 1002    利用者を指定して開く（見本用�
 - exe を入れ替えるには、その exe の窓を全部閉じる必要がある。落ちたときも全部閉じる
 - 一緒に使い、一緒に更新する画面を 1 つの exe に入れ、そうでないものは exe を分ける
 
-二重起動の検出には、.NET Framework に入っている `WindowsFormsApplicationBase` を使っています。
+二重起動の検出と、2 回目の起動の引数の受け渡しは、土台の `CavoApplication` がします（中身は .NET Framework に入っている `WindowsFormsApplicationBase`）。
+アプリが書くのは `Program.cs` の `CreateWindow`（起動の引数から窓を作る）だけです。
+
+```csharp
+[STAThread]
+private static void Main(string[] args) => CavoApplication.Run(() => new SampleApplication(), args);
+
+protected override Form CreateWindow(IReadOnlyList<string> args)
+{
+    var user = _db.FindUser(id) ?? throw new StartupException($"利用者 {id} は登録されていません。");
+    return OpenWindows<ScreenForm>().FirstOrDefault(w => ...) ?? new ScreenForm(...);
+}
+```
+
+## 起動で失敗したとき
+
+exe が何も出さずに終わることが無いよう、`CavoApplication` が次のことを引き受けます。アプリで足すものはありません。
+
+| 起きたこと | 利用者に見えるもの |
+|---|---|
+| `CreateWindow` が `StartupException` を投げた（設定の誤り、登録されていない利用者など） | その文。いちばん手前のダイアログに出る |
+| `CreateWindow` の中の想定外の例外 | 「窓を開くときに想定外のエラーが起きました」、例外の文、記録の場所 |
+| 先に開いた exe が応答しない | 「先に開いている画面が応答しません」 |
+| 窓を開いた後、窓のスレッドで起きた想定外の例外 | 「想定外のエラーが起きました」。exe は終わらず、ほかの窓の入力は残る |
+
+- どれも `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に残る（`docs/calls.md` のエラーの記録と同じファイル）
+- 2 回目からの起動は、動いている exe に引数を渡してすぐ終わります。ダイアログを出すのは動いている exe の側です。後ろに隠れないよう、起動された側が前に出す権利を譲り、ダイアログはいちばん手前に出します
+- 利用者が次に何をすればよいかを、`StartupException` の文に書きます。パスワードや接続文字列は入れません
+- 何も出ずに終わったように見えるときは、先に開いた exe が残っていないかを `tasklist | findstr <exe の名前>` で見ます
+
+## 設定ファイル
+
+接続先など、PC ごとに変わる値は exe の隣の JSON に書き、`JsonSettings.Load<T>(パス)` で読みます。見本は `Sample.Host/HostSettings.cs` と `Sample.Host.settings.example.json` です。
+
+- ファイルが無ければ、すべて既定値で動く
+- `//` のコメントと、最後の `,` を書いてよい。項目の名前は大文字と小文字を区別しない
+- 読めないときは、何行目か、その行、直し方（パスの `\` は `\\` と 2 つ重ねる、など）を書いた `StartupException` になり、上の表のとおり利用者に見える
+- 窓を開くたびに読む（`CreateWindow` の中で読む）。2 回目からの起動は動いている exe に届くので、設定を直せば exe を閉じなくても効く
+- 接続文字列などを書くので、リポジトリには入れない（`*.settings.json` は `.gitignore` 済み）。書き方の見本は `*.settings.example.json` として入れる
 
 ## 操作している人
 

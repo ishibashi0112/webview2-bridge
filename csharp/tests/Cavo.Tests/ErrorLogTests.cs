@@ -20,6 +20,23 @@ public sealed class ErrorLogTests : IDisposable
     }
 
     [Fact]
+    public void 例外の形で無いものも書ける()
+    {
+        var log = new ErrorLog(Path.Combine(_folder, "logs"));
+        log.Write("stock 画面", "TypeError: x is undefined\n    at render (StockScreen.tsx:10)");
+        var text = File.ReadAllText(Assert.Single(Directory.GetFiles(log.Folder, "error-*.log")));
+        Assert.Contains("stock 画面", text);
+        Assert.Contains("at render (StockScreen.tsx:10)", text);
+    }
+
+    [Fact]
+    public void アプリの記録はLocalAppDataの下()
+    {
+        var folder = ErrorLog.ForApp("Cavo.Test").Folder;
+        Assert.EndsWith(Path.Combine("Cavo.Test", "logs"), folder);
+    }
+
+    [Fact]
     public void 書けなくても例外を投げない()
     {
         Directory.CreateDirectory(_folder);

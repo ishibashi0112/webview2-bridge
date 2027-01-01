@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -32,7 +33,7 @@ namespace Cavo.WinForms
             _webView = webView ?? throw new ArgumentNullException(nameof(webView));
             _options = options ?? throw new ArgumentNullException(nameof(options));
             _startUrl = StartUrl(options);
-            ErrorLog = new ErrorLog(Path.Combine(AppDataFolder, "logs"));
+            ErrorLog = ErrorLog.ForApp(options.AppName);
             Dispatcher = new Dispatcher { IncludeExceptionDetails = options.DevMode };
             Dispatcher.UnhandledException += (method, ex) => ErrorLog.Write($"{options.Screen} {method}", ex);
         }
@@ -40,7 +41,7 @@ namespace Cavo.WinForms
         /// <summary>API の実装を登録する。StartAsync の前に済ませる</summary>
         public Dispatcher Dispatcher { get; }
 
-        /// <summary>想定外のエラーの記録（%LOCALAPPDATA%\アプリ名\logs）。画面から呼ばれた処理の例外は、自動でここに残る</summary>
+        /// <summary>想定外のエラーの記録（%LOCALAPPDATA%\アプリ名\logs）。画面から呼ばれた処理の例外と、画面の JavaScript の想定外のエラーは、自動でここに残る</summary>
         public ErrorLog ErrorLog { get; }
 
         /// <summary>画面に保存していない変更があるか（画面側の setUnsaved）。窓を閉じる前の確認に使う</summary>
@@ -118,6 +119,11 @@ namespace Cavo.WinForms
                 HasUnsavedChanges = request == "\"cavo:unsaved\""; // 続けて届いても順番が入れ替わらないよう、別スレッドに渡さない
                 return;
             }
+            if (request.StartsWith("{\"cavo\":", StringComparison.Ordinal))
+            {
+                WriteScreenError(request);
+                return;
+            }
             try
             {
                 // DB の処理などで窓が固まらないよう、実装は別スレッドで動かす
@@ -129,6 +135,28 @@ namespace Cavo.WinForms
                 ErrorLog.Write($"{_options.Screen} 応答", ex);
             }
         }
+
+        /// <summary>画面の JavaScript の想定外のエラー（client の webView2Transport が送る）を記録に残す</summary>
+        private void WriteScreenError(string json)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                var root = document.RootElement;
+                if (Text(root, "cavo") != "error") return;
+                var text = $"{Text(root, "message")}{Environment.NewLine}{Text(root, "stack")}{Environment.NewLine}{Text(root, "url")}".Trim();
+                ErrorLog.Write($"{_options.Screen} 画面", text.Length <= MaxScreenErrorLength ? text : text.Substring(0, MaxScreenErrorLength) + "…");
+            }
+            catch (JsonException)
+            {
+                // 形が違うものは捨てる。記録のために画面を止めない
+            }
+        }
+
+        private const int MaxScreenErrorLength = 10000;
+
+        private static string Text(JsonElement element, string name) =>
+            element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
         /// <summary>別の画面に移った、または再読込した。前の画面の変更はもう無い</summary>
         private void OnContentLoading(object? sender, CoreWebView2ContentLoadingEventArgs e) => HasUnsavedChanges = false;

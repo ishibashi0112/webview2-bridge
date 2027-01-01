@@ -1,4 +1,4 @@
-import { BridgeError, errorCodes, Listeners, toBridgeError, type Transport } from "./transport.ts";
+import { BridgeError, errorCodes, isBusinessError, Listeners, toBridgeError, type Transport } from "./transport.ts";
 
 /** window.chrome.webview のうち使う部分 */
 interface WebView2 {
@@ -9,7 +9,13 @@ interface WebView2 {
 export interface WebView2Options {
   /** 応答を待つ上限。既定は 0 = 待ち続ける（ダイアログや重い処理を途中で失敗にしないため） */
   timeoutMs?: number;
+  /** 画面の想定外のエラー（捕まえていない例外と Promise の失敗）を、exe のエラーの記録に残す。既定は true */
+  reportErrors?: boolean;
 }
+
+/** 1 回の読み込みで記録に送る上限。同じエラーが繰り返し起きても、記録を埋め尽くさない */
+const maxReportedErrors = 20;
+let reporting = false;
 
 interface Pending {
   resolve(value: unknown): void;
@@ -30,6 +36,7 @@ export function webView2Transport(options: WebView2Options = {}): Transport {
   const webview = findWebView2();
   if (!webview) throw new Error("WebView2 の中ではありません");
   const timeoutMs = options.timeoutMs ?? 0;
+  if (options.reportErrors ?? true) reportErrors(webview);
   const pending = new Map<string, Pending>();
   const listeners = new Listeners();
   // 再読込の前に送った要求の応答を取り違えないよう、読み込みごとに違う接頭辞を付ける
@@ -59,4 +66,27 @@ export function webView2Transport(options: WebView2Options = {}): Transport {
       }),
     on: (event, handler) => listeners.add(event, handler),
   };
+}
+
+/**
+ * 画面の想定外のエラーを C# に送り、%LOCALAPPDATA%\アプリ名\logs の記録に残す（WebViewBridge が書く）。
+ * 利用者に見せる業務エラー（isBusinessError）は、想定したものなので送らない
+ */
+function reportErrors(webview: WebView2): void {
+  if (reporting || typeof addEventListener !== "function") return; // 画面の作り直しで 2 回呼ばれても、1 回だけにする
+  reporting = true;
+  let sent = 0;
+  const send = (message: string, stack: string | undefined) => {
+    if (++sent > maxReportedErrors) return;
+    webview.postMessage({ cavo: "error", message: message.slice(0, 2000), stack: (stack ?? "").slice(0, 8000), url: globalThis.location?.href ?? "" });
+  };
+  addEventListener("error", (event) => {
+    const error = (event as ErrorEvent).error as { stack?: string } | undefined;
+    send((event as ErrorEvent).message || String(error), error?.stack);
+  });
+  addEventListener("unhandledrejection", (event) => {
+    const reason = (event as PromiseRejectionEvent).reason as { message?: string; stack?: string } | undefined;
+    if (isBusinessError(reason)) return;
+    send(reason?.message ?? String(reason), reason?.stack);
+  });
 }
