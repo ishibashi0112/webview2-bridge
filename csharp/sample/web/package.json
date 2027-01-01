@@ -10,7 +10,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "cavo-client": "workspace:*",
+    "@ishibashi0112/cavo": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -1,4 +1,4 @@
-import { errorField, isBusinessError, setUnsaved } from "cavo-client";
+import { errorField, isBusinessError, setUnsaved } from "@ishibashi0112/cavo";
 import { useEffect, useState, type FormEvent } from "react";
 import type { Part } from "../../bridge.generated.ts";
 import { bridge } from "../../bridge.ts";

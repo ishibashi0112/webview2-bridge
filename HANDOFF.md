@@ -463,6 +463,14 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - VB 版（`dotnet/`、`templates/myapp/`）も `app.local` のまま。使うときは同じように直す
 - **実在の画面を別の Claude が手引きだけで作った結果からの直し（2027-01-01）**: (1) 想定外のエラーが配った exe では残らなかったので、`Cavo.ErrorLog` を足し、`WebViewBridge` が自動で `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に書く。アプリ側で足すものは無い。(2) 仮のデータを C# の結果から作る方法を `docs/mock.md` に書いた（見本は項目が少ないので手書きのまま）。Windows の `pnpm` では `名前=値 コマンド` が動かないので `dotnet test -e` を使う。(3) 大きなグリッド部品を 1 つ使うと 500 kB の警告が出るため、見本の Vite の上限を 1000 kB にした。(4) 新しいアプリの始め方を README に手順で書き、写しで `pnpm check` が通ることを確かめた。1 コマンドで作れる雛形は段階 2 のまま
 - **保存していない変更の確認（2027-01-01、同じ作り直しの第 2 段から）**: 画面は client の `setUnsaved(true / false)` を呼ぶだけ。別の画面への移動・再読込・ブラウザのタブは `beforeunload`（ブラウザ標準）、exe の窓は `WebViewBridge.HasUnsavedChanges` を `ScreenForm` の `FormClosing` で見る。窓を閉じても `beforeunload` は起きないので 2 本立てにした。契約には足さず、`postMessage` の決まった文字列 2 つで伝える。exe の中で別の画面へ移るときも、入力が消えるのは同じなので確認する。確認のダイアログ（`shared/dialog.ts`）は見た目がアプリごとに違うため、土台ではなく見本に置いた。書く操作は仮のデータで真似せず `pnpm server` で試す（`docs/mock.md`）
+- **土台を npm の `@ishibashi0112/cavo` 1 つで届ける（2027-01-01、利用者がカードで「土台の届け方から」を選択）**: それまではアプリごとに `src/` と `client/` を写していて、モジュール登録の写しは同じ日に足した `ErrorLog` をもう持っていなかった。`csharp/client` を npm の `@ishibashi0112/cavo`（0.1.0）にし、画面側の通信路（`dist/`）と C# の土台の写し（`dotnet/`。`Cavo`、`Cavo.WinForms`、`Cavo.TypeGen`、`Directory.Build.props`）を入れる。アプリでは `pnpm cavo sync` が `src/` に書き出し、`pnpm cavo sync --check`（アプリの `pnpm check` の最初）が違いを止める。版はアプリの `pnpm-workspace.yaml` の `catalog` 1 か所で決め、画面側と C# の土台を同じ版にする
+  - 名前はスコープ付き。スコープ無しの `cavo` は、公開のときに npm が「既存のパッケージ（case、save、nano など）と似すぎている」として 403 で断った（2027-01-01）。npm が勧めた `@ishibashi0112/cavo` にした。フレームワークの名前 Cavo と、コマンドの `cavo`（`pnpm cavo sync`）は変えない。この検査は公開するときにだけ働くので、`npm view` で 404 でも通るとは限らない（`create-cavo` も同じ）
+  - NuGet にしなかった理由: VB 版で「Mac と会社 PC はこまめに同期できないので、管理するパッケージは少ないほどよい」と npm 1 系統にした（上の「NuGet 保留」）のが Cavo にも当てはまる。土台のソースがアプリの中にあるので、AI も人も読める。VB 版の gen + `vb-runtime/` と同じ流れ
+  - 書き出しは土台が持つ 3 つのフォルダと `Directory.Build.props`、`README.md`（版と「手で直さない」）だけで、`src/` のほかのファイルには触らない。`bin`・`obj` は見ない。Windows の git が改行を CRLF にしても同じとみなす。Cavo 本体のリポジトリ（`node_modules` の外から動かしたとき）では書き出さない
+  - `src/Directory.Build.props` を足した。上のフォルダの `Directory.Build.props` を先に読み、LangVersion 12、Nullable、Mac / Linux 用の `EnableWindowsTargeting` を決める。アプリ側の設定が違っても土台は同じにビルドされる
+  - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
+  - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
+  - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
 - **未確認（Windows）**: 2 回目の起動で窓が増えて前に出るか、検索・保存・通知の操作、エラーの記録がファイルに残るか、窓を閉じる前の確認
 
 ## 11. CLAUDE.md（リポジトリ直下に置く内容）

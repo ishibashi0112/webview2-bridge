@@ -12,8 +12,10 @@ sample/
   web/src/screens/     画面。1 画面 1 フォルダ。一覧は index.ts
   web/src/shared/      画面どうしで使い回す部品
   web/src/mock.ts      C# なしで画面を動かす仮のデータ
-src/、client/          フレームワーク本体。アプリの都合で変えない
+src/                 フレームワーク本体の C#。npm の @ishibashi0112/cavo から pnpm cavo sync で書き出したもの。手で直さない
 ```
+
+画面側のフレームワーク本体は npm の `@ishibashi0112/cavo` です（`import { setUnsaved } from "@ishibashi0112/cavo"`）。`src/` と `@ishibashi0112/cavo` は、アプリの都合で変えません。
 
 ## 作業の前に読むもの
 
