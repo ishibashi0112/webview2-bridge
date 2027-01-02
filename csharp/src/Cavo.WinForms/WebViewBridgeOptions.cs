@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using Microsoft.Web.WebView2.Core;
 
 namespace Cavo.WinForms
 {
@@ -37,6 +39,18 @@ namespace Cavo.WinForms
         /// 画面の index.html にも同じ色・大きさの表示を置くと、切り替わりが見えない
         /// </summary>
         public LoadingOptions? Loading { get; set; } = new LoadingOptions();
+
+        /// <summary>
+        /// 窓の位置・大きさ・最大化を画面（Screen）ごとに覚え、次はそこに開く。既定は true。
+        /// 覚える場所は %LOCALAPPDATA%\appName\windows.json
+        /// </summary>
+        public bool RememberWindow { get; set; } = true;
+
+        /// <summary>
+        /// 画面に使わせるブラウザの機能。ここに無いもの（カメラ、マイク、位置情報、通知など）は、利用者に聞かずに断る。
+        /// 既定はクリップボードの読み取り（表への貼り付けに要る）だけ。足すときは AllowedPermissions = { CoreWebView2PermissionKind.Camera }
+        /// </summary>
+        public ISet<CoreWebView2PermissionKind> AllowedPermissions { get; } = new HashSet<CoreWebView2PermissionKind> { CoreWebView2PermissionKind.ClipboardRead };
     }
 
     public sealed class FileSaveOptions

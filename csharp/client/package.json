@@ -1,6 +1,6 @@
 {
   "name": "@ishibashi0112/cavo",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "C# + WinForms + WebView2 のデスクトップアプリフレームワーク。画面側の通信路と、アプリに書き出す C# の土台",
   "keywords": [
     "webview2",

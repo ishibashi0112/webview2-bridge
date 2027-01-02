@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -28,7 +31,9 @@ namespace Cavo.WinForms
         private readonly WebViewBridgeOptions _options;
         private readonly Uri _startUrl;
         private CoreWebView2? _core;
-        private LoadingCover? _loading;
+        private WebViewCover? _loading;
+        private WebViewCover? _stopped;
+        private bool _unresponsive;
 
         public WebViewBridge(WebView2 webView, WebViewBridgeOptions options)
         {
@@ -66,12 +71,14 @@ namespace Cavo.WinForms
                 throw new FileNotFoundException($"画面のファイルがありません。画面をビルドしてから exe をビルドしてください: {_options.WebRoot}");
             }
 
-            // WebView2 の立ち上げには 1 秒ほどかかる。その間も白いままにせず、画面ができるまで文字を出しておく
-            if (_options.Loading is LoadingOptions loading)
+            if (_options.RememberWindow && _webView.FindForm() is Form form)
             {
-                _webView.DefaultBackgroundColor = loading.BackColor; // 画面を描く前の一瞬も同じ色にする
-                _loading = LoadingCover.Show(_webView, loading);
+                WindowMemory.Attach(form, WindowPlacements.ForApp(_options.AppName), string.IsNullOrEmpty(_options.Screen) ? "main" : _options.Screen!);
             }
+
+            // WebView2 の立ち上げには 1 秒ほどかかる。その間も白いままにせず、画面ができるまで文字を出しておく
+            if (_options.Loading != null) _webView.DefaultBackgroundColor = _options.Loading.BackColor; // 画面を描く前の一瞬も同じ色にする
+            ShowLoading();
 
             // 既定の作業フォルダは exe の隣で、共有フォルダや Program Files に置くと書き込めず起動できない
             await _webView.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDataFolder, "WebView2")));
@@ -87,6 +94,9 @@ namespace Cavo.WinForms
             _core.NewWindowRequested += OnNewWindowRequested;
             _core.DOMContentLoaded += OnPageReady;
             _core.NavigationCompleted += OnPageReady; // 開けなかったときも、エラーの画面が見えるよう消す
+            _core.ProcessFailed += OnProcessFailed;
+            _core.PermissionRequested += OnPermissionRequested;
+            _core.ContextMenuRequested += OnContextMenuRequested;
 
             if (useLocalFiles)
             {
@@ -120,6 +130,7 @@ namespace Cavo.WinForms
         public void Dispose()
         {
             HideLoading();
+            HideStopped();
             if (_core == null) return;
             _core.WebMessageReceived -= OnWebMessageReceived;
             _core.ContentLoading -= OnContentLoading;
@@ -127,16 +138,106 @@ namespace Cavo.WinForms
             _core.NewWindowRequested -= OnNewWindowRequested;
             _core.DOMContentLoaded -= OnPageReady;
             _core.NavigationCompleted -= OnPageReady;
+            _core.ProcessFailed -= OnProcessFailed;
+            _core.PermissionRequested -= OnPermissionRequested;
+            _core.ContextMenuRequested -= OnContextMenuRequested;
             _core = null;
         }
 
         /// <summary>画面の HTML を読み終えた。ここからは画面（index.html）が読み込み中の表示を受け持つ</summary>
         private void OnPageReady(object? sender, EventArgs e) => HideLoading();
 
+        private void ShowLoading()
+        {
+            HideLoading();
+            if (_options.Loading is LoadingOptions loading) _loading = WebViewCover.Loading(_webView, loading);
+        }
+
         private void HideLoading()
         {
             _loading?.Dispose();
             _loading = null;
+        }
+
+        private void HideStopped()
+        {
+            _stopped?.Dispose();
+            _stopped = null;
+        }
+
+        /// <summary>WebView2 のプロセスが落ちた、または応答しない。記録に残し、自分では直らないものだけ利用者に知らせる</summary>
+        private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+        {
+            var unresponsive = e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive;
+            if (unresponsive && _unresponsive) return; // 応答が戻るまで数秒ごとに届くので、記録は 1 回だけ
+            _unresponsive = unresponsive;
+            ErrorLog.Write($"{_options.Screen} 画面の停止", $"{e.ProcessFailedKind} {e.Reason} 終了コード {e.ExitCode} {e.ProcessDescription}".TrimEnd());
+
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+            {
+                HasUnsavedChanges = false; // 入力はもう無い。窓を閉じるときに確認を出さない
+                HideLoading();
+                HideStopped();
+                _stopped = WebViewCover.Stopped(_webView, _options.Loading?.BackColor ?? Color.White, () =>
+                {
+                    HideStopped();
+                    ShowLoading();
+                    _core?.Reload();
+                });
+            }
+            else if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+            {
+                CloseWindow();
+            }
+            // GPU などのほかのプロセスは、WebView2 が自分で作り直す
+        }
+
+        /// <summary>ブラウザの本体が落ちると、この WebView2 はもう使えない。同じ exe の窓は本体を共有していて全部に届くので、ダイアログは 1 回だけ出す</summary>
+        private void CloseWindow()
+        {
+            HasUnsavedChanges = false;
+            _core = null; // 落ちた後に触ると例外になる
+            if (_webView.FindForm() is not Form form) return;
+            form.BeginInvoke(new Action(() =>
+            {
+                if (!_tellingBrowserExit)
+                {
+                    _tellingBrowserExit = true;
+                    try
+                    {
+                        CavoApplication.ShowError("画面を表示する部品（WebView2）が止まったため、窓を閉じます。もう一度開いてください。\n\n保存していなかった入力は残っていません。", "画面が止まりました");
+                    }
+                    finally
+                    {
+                        _tellingBrowserExit = false;
+                    }
+                }
+                form.Close();
+            }));
+        }
+
+        private static bool _tellingBrowserExit;
+
+        /// <summary>許したもの以外は、利用者に聞かずに断る。聞くと、画面に紛れ込んだものの求めにも「許可」を押せてしまう</summary>
+        private void OnPermissionRequested(object? sender, CoreWebView2PermissionRequestedEventArgs e)
+        {
+            if (e.PermissionKind == CoreWebView2PermissionKind.Autoplay) return; // 音や動画の自動再生は、ブラウザの決まりに任せる
+            e.State = IsAppUrl(e.Uri) && _options.AllowedPermissions.Contains(e.PermissionKind) ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
+            e.SavesInProfile = false; // 覚えさせると、後から AllowedPermissions を変えても効かない
+        }
+
+        /// <summary>右クリックのメニューに残すもの。名前は WebView2 の英語の項目名</summary>
+        private static readonly HashSet<string> EditingMenuItems = new HashSet<string> { "undo", "redo", "cut", "copy", "paste", "pasteAndMatchStyle", "pasteAsPlainText", "selectAll" };
+
+        /// <summary>再読み込みや「戻る」は、F5 を止めていても右クリックから押せて、入力が消える。編集の項目だけにする</summary>
+        private void OnContextMenuRequested(object? sender, CoreWebView2ContextMenuRequestedEventArgs e)
+        {
+            if (_options.DevMode) return;
+            for (var i = e.MenuItems.Count - 1; i >= 0; i--)
+            {
+                if (!EditingMenuItems.Contains(e.MenuItems[i].Name)) e.MenuItems.RemoveAt(i);
+            }
+            if (e.MenuItems.Count == 0) e.Handled = true; // 空のメニューを出さない
         }
 
         private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
