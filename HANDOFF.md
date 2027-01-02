@@ -471,6 +471,19 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
   - 残り: 新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **画面と C# の自動テスト、仕様とテストの紐づけ（2027-01-02、利用者「フレームワーク側で、フロント↔サーバをテストできるようにしたい」「仕様に沿ったテストを自動で作成してくれるようにもしたい。仕様とテストを紐づけるうまい方法があれば」。@ishibashi0112/cavo 0.6.0）**
+  - 利用者がカードで「直し+画面と C# のテスト」を選び、開発用の依存として Playwright と fast-check を足すことを承認。配布物には入らない。土台の `peerDependencies`（任意）に書き、画面側の土台の依存は 0 のまま。出口は `@ishibashi0112/cavo/test` に分けた
+  - **同じテストを、仮のデータ（`mock`）と本物の C#（`csharp`、`*.WebHost`）の両方に流す。** C# のテストを別に書かなくても、画面から C# の業務の処理まで通る。画面の開発サーバー 2 つと C# のビルドは `client/lib/test-setup.mjs`（Playwright の `globalSetup`）がする。空いているポートを使うので `pnpm dev` と同時に動かせる
+  - C# の Web サーバーはテストごとに起動し直す（この環境で 0.33 秒）。1 つを共有すると、前のテストが保存した値で次のテストが落ちるため。画面の `/api/` は Playwright の `route.continue({ url })` でそのサーバーへ回すので、通知（SSE）もそのまま流れ、アプリ側に足すコードは無い
+  - 応答を止める `app.hold` は、本物の C# では `page.route`、仮のデータでは `mockTransport` の中の口（`__cavoTestHold`）で止める。時間ではなく `release` / `lose` で進めるので、遅い PC でも結果が変わらない
+  - テストが見ていなくても、HTTP 500（C# の想定外の例外）と画面の捕まえていないエラーがあれば落とす
+  - **契約のテスト `contractTests`**: TypeGen が `bridge.generated.ts` に契約の形 `contract` も出し、fast-check がそれから値を作って全部の処理を呼ぶ。見ているのは、想定外の例外にならないことと、仮のデータが C# と同じ答えを返すこと。応答の型は C# の JSON の層がもう確かめている。値の種（seed）は固定し、通ったり落ちたりしないようにした。落ちた後の値を縮める間は、C# を毎回起動し直す（前に保存した値が残っていると、関係の無い値まで落ちて見えた）。見本では、備考の末尾の空白を仮のデータだけが取っていたのを見つけた
+  - **仕様は画面のフォルダの `spec.md` に `- 番号 文` で書き、テストの名前を同じ文にする。** `cavo spec` が、テストの無い決まり、仕様に無い番号、文のずれ、止めてあるテストを見つける。文を変えるとテストも落ちるので、仕様だけが新しくなることがない。自動で確かめられないものは `（人が確かめる）`
+  - 仕様の道具を入れなかった理由: Gherkin（Cucumber、playwright-bdd）は、日本語の文と操作の間に「手順の定義」がもう 1 枚要り、AI が書くと、そこでずれる。GitHub Spec Kit、OpenSpec、Kiro は、仕様からテストを作るところまでは助けるが、1 行ずつの対応を機械で確かめる仕組みは見つからなかった（2027-01-02 に検索で確認）。番号と文をそろえるだけなら、100 行あまりの自作で足りる
+  - 見送り: Vitest（土台の単体テストは `node --test` で足りている。新しさではなく役割の違い）、Stagehand・Expect・Coyote、e2e（旧 TesterArmy。1.0 前なので、後で 1 画面だけ試す）、TLA-ts（ライセンスの制限があるので同梱しない。複雑な画面の設計で試す）
+  - 見本の直し: (1) 保存の応答を待つ間に別の部品を選ぶと、前の部品に戻って入力が消えた（`StockScreen` の `editing` を、開くたびに新しい箱にして見分ける）。(2) ほかの人が先に保存した値を黙って上書きした（`SavePartRequest.UpdatedAt` を足し、違えば業務エラー）。(3) 備考の前後の空白は C# が取る。どれもテストで先に落ちることを見た
+  - 確かめたこと（Linux、Chromium）: 見本の `pnpm check`。わざと入れた 4 つの間違い（遅れた応答 2 つ、仮のデータのずれ、C# の想定外の例外）が、どれも見つかること。tgz を README の手順で入れた新しいアプリで、`cavo-add-screen` のとおりに入庫の画面を足し、`pnpm check` が通ること（契約のテストが、入庫数が大きすぎるとあふれる例外を見つけた。コミットしていない）
+  - 残り: exe を GitHub Actions の Windows で動かすテスト（WebView2 に CDP でつなぐ。VB 版の `packages/test` が元になる）。Windows の Edge で `pnpm check` が通るかは未確認
 - **手引きを npm で届け、説明書をソースから作る（2027-01-02、利用者「ソースを SSoT にして、人間がわかりやすいドキュメントも自動生成したい」「思想や使い方を AI が理解できるよう、Skill や AGENTS.md を適切に整備してほしい。今後もずっと」。@ishibashi0112/cavo 0.5.0）**
   - 手引きはアプリごとの写しだったので、版を上げても古いままだった。実際にモジュール登録のアプリは 0.3.0 に上げた後も、`mock.md` が無く、エラーの記録の説明も古いままだった。`pnpm cavo sync` が `src/` と同じように `docs/cavo/`、`.claude/skills/cavo-*/`、`AGENTS.md` の `cavo:begin`〜`cavo:end` を書き出し、`--check` が違いを止める。アプリだけの決まりは印の外に書く。印で区切る形は Next.js の `AGENTS.md` と同じ
   - Next.js のように `node_modules` の中を読ませる形にしなかった理由: 人が GitHub でも読める、版を上げたときに手引きの変わった所が git の差分で見える、スキルはどのみち `.claude/skills/` に要る、確かめる仕組みが `src/` と 1 つで済む。見本のアプリだけは書き出さず、`node_modules/@ishibashi0112/cavo/sample/` を読ませる

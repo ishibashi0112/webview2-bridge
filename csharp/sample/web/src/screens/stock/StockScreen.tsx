@@ -14,7 +14,10 @@ export default function StockScreen() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState<PartStatus | "">("");
   const [items, setItems] = useState<Part[]>();
-  const [selected, setSelected] = useState<Part>(); // 絞り込みで一覧から消えても、編集は続けられる
+  const [reloads, setReloads] = useState(0);
+  // 編集している部品。絞り込みで一覧から消えても、編集は続けられる。
+  // 開くたびに新しい { part } を作り、遅れて届いた保存の応答が、今開いているものの応答かを見分ける
+  const [editing, setEditing] = useState<{ part: Part }>();
   const [error, setError] = useState<string>();
 
   useEffect(() => {
@@ -33,13 +36,13 @@ export default function StockScreen() {
       stale = true;
       clearTimeout(timer);
     };
-  }, [keyword, status]);
+  }, [keyword, status, reloads]);
 
   /** 編集する部品を替える。省略すると編集を閉じる */
   async function select(part?: Part) {
-    if (part?.partNo === selected?.partNo) return;
+    if (part?.partNo === editing?.part.partNo) return;
     if (hasUnsaved() && !(await confirmDialog("変更を保存していません。捨ててもよいですか？", { ok: "捨てる" }))) return;
-    setSelected(part);
+    setEditing(part && { part });
   }
 
   /** 表に出ている部品を CSV で保存する。exe では保存先を選んで Excel で開き、ブラウザではダウンロードになる */
@@ -105,7 +108,7 @@ export default function StockScreen() {
           </thead>
           <tbody>
             {items?.map((p) => (
-              <tr key={p.partNo} aria-selected={p.partNo === selected?.partNo}>
+              <tr key={p.partNo} aria-selected={p.partNo === editing?.part.partNo}>
                 <td>
                   <button type="button" className="link" onClick={() => select(p)}>
                     {p.partNo}
@@ -130,14 +133,15 @@ export default function StockScreen() {
           </tbody>
         </table>
 
-        {selected && (
+        {editing && (
           <EditPanel
-            key={selected.partNo}
-            part={selected}
+            key={editing.part.partNo}
+            part={editing.part}
             onSaved={(saved) => {
-              setSelected(saved);
+              setEditing((now) => (now === editing ? { part: saved } : now));
               setItems((list) => list?.map((p) => (p.partNo === saved.partNo ? saved : p)));
             }}
+            onConflict={() => setReloads((n) => n + 1)}
             onClose={() => select()}
           />
         )}

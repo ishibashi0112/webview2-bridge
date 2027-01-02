@@ -5,6 +5,7 @@ npm の `@ishibashi0112/cavo` 1 つを公開します。画面側の通信路（
 ## 前もって
 
 - npm にログインしておく（`npm whoami` で確かめる）。2 段階認証のワンタイムパスワードを聞かれたら入れる
+- Mac と Linux では、テスト用のブラウザを入れておく（`pnpm install` の後に `pnpm --filter sample-web exec playwright install chromium`。Playwright の版が上がったときも）
 
 ## 手順
 

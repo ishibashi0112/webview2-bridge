@@ -62,6 +62,7 @@ public sealed class AppDocumentTests : IDisposable
             export default function First() { bridge.echo.everything({}); bridge.nothing.here(); }
             """);
         Put("web/src/screens/second/Second.tsx", "export default function Second() { useEffect(() => bridge.on(\"ping\", show)); }");
+        Put("web/src/screens/first/spec.md", "- FIRST-01 出す");
         Put("web/src/shared/Part.tsx", "export const Part = () => bridge.echo\n  .numbers();");
         Put("web/src/bridge.ts", "import \"./mock.ts\";");
         Put("web/src/mock.ts", "bridge.echo.find();");
@@ -74,7 +75,8 @@ public sealed class AppDocumentTests : IDisposable
 
         var text = Write();
         Assert.Contains("screen_first[\"最初\"] --> api_echo([\"こだま\"])", text);
-        Assert.Contains("[First.tsx](../app/web/src/screens/first/First.tsx)", text);
+        Assert.Contains("ソースは [First.tsx](../app/web/src/screens/first/First.tsx)、画面の決まりは [spec.md](../app/web/src/screens/first/spec.md)。\n", text);
+        Assert.Contains("[Second.tsx](../app/web/src/screens/second/Second.tsx)。\n", text);
         Assert.Contains("| [echo.numbers](#echonumbers) |", text);
         Assert.DoesNotContain("nothing.here", text); // 契約に無い名前は出さない
         Assert.Contains("受け取る画面: 次\n", text);

@@ -3,6 +3,25 @@
 新しい版が上です。版を上げるときは、今の版より上の「アプリで直すこと」を下から順に行います（手順は `.claude/skills/cavo-upgrade/SKILL.md`）。
 `src/`、`docs/cavo/`、`.claude/skills/cavo-*/` は `pnpm cavo sync` が書き直すので、ここには書きません。
 
+## 0.6.0
+
+できるようになったこと
+
+- **画面と C# の自動テスト。** `@ishibashi0112/cavo/test` で、同じテストを仮のデータと本物の C#（`*.WebHost`）の両方に流す。応答を止める、届かなかったことにする、ほかの人が先に保存する、も試せる（[testing.md](testing.md)）
+- **契約のテスト。** 契約にあるすべての処理を、いろいろな値で自動で呼ぶ。仮のデータが C# と同じ答えを返すかも確かめる
+- **仕様とテストの紐づけ。** 画面の決まりを `spec.md` に 1 行ずつ書き、同じ名前のテストを書く。`pnpm cavo spec` が、テストの無い決まりと、文のずれを見つけて止める。`docs/app.md` から決まりへのリンクも付く
+- 見本の在庫の画面で、保存の応答を待つ間に別の部品を選ぶと前の部品に戻る不具合と、ほかの人が先に保存した値を黙って上書きする不具合を直した
+
+アプリで直すこと
+
+- `web/package.json` の `devDependencies` に `"@playwright/test": "^1.66.0"` と `"fast-check": "^5.0.1"` を、`scripts` に `"test": "playwright test"` を足す。どちらも開発用で、配布物には入らない
+- 見本の `web/playwright.config.ts` を写し、`server` を自分の `*.WebHost` にする。`web/tsconfig.json` の `include` に `"playwright.config.ts"` を足す
+- `web/src/contract.test.ts` を作る（[testing.md](testing.md) の「契約のテスト」）。`*.WebHost` が仮の DB かテスト用の DB につながることを、先に確かめる
+- 一番上の `package.json` の `check` で、`pnpm typecheck` の前に `cavo spec && ` を足す。`test` に `pnpm -r --if-present test` が無ければ足す
+- `.gitignore` に `test-results/` と `playwright-report/` を足す
+- 今ある画面の `spec.md` は、一度に書かなくてよい。次に直す画面から、決まりを書いて人に見せ、テストを付ける
+- 見本を写して作った一覧と編集の画面があれば、上の 2 つの不具合が無いかを見る（見本の `StockScreen.tsx` の `editing` と、`PartsApi.cs` の `UpdatedAt`）
+
 ## 0.5.0
 
 できるようになったこと

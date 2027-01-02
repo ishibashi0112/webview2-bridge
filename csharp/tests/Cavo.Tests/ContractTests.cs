@@ -45,6 +45,29 @@ public class ContractTests
           };
         """.ReplaceLineEndings("\n"), TypeScript);
 
+    /// <summary>自動テスト（contractTests）が値を作るのに使う。応答だけに出てくる型は入れない</summary>
+    [Fact]
+    public void Contract_Shape_Lists_Methods_And_Request_Types() => Assert.EndsWith(
+        """
+        export const contract = {
+          /** 処理と、その要求の型 */
+          methods: {
+            "echo.everything": "Everything",
+            "echo.find": "EchoRequest",
+            "echo.numbers": null,
+            "echo.fail": "EchoRequest",
+          },
+          /** 要求に出てくる型。? の付いた項目は省略できる */
+          types: {
+            Child: { partNo: "string", qty: "int", children: "Child[]" },
+            Color,
+            EchoRequest: { "text?": "string" },
+            Everything: { text: "string", flag: "boolean", int: "int", long: "long", double: "number", decimal: "number", at: "dateTime", color: "Color", children: "Child[]", counts: "int{}", "optionalText?": "string", "optionalInt?": "int", "optionalColor?": "Color", "optionalChild?": "Child", "optionalList?": "string[]" },
+          },
+        } as const;
+
+        """.ReplaceLineEndings("\n"), TypeScript);
+
     [Theory]
     [InlineData("PartNo", "partNo")]
     [InlineData("ID", "id")]

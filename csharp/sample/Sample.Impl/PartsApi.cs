@@ -32,8 +32,12 @@ namespace Sample.Impl
             if (request.Qty < 0) throw new BusinessException("在庫数は 0 以上で入力してください", "qty");
             var saved = _db.UpdatePart(request.PartNo, part =>
             {
+                if (part.UpdatedAt != request.UpdatedAt)
+                {
+                    throw new BusinessException($"開いた後に {part.UpdatedBy} さんが保存しています。閉じてから、もう一度選んでください", "updatedAt");
+                }
                 part.Qty = request.Qty;
-                part.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note;
+                part.Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note!.Trim();
                 part.Status = StatusOf(request.Qty);
                 part.UpdatedAt = DateTime.Now;
                 part.UpdatedBy = _user.Current.Name; // 誰の操作かは画面から受け取らない。画面の値は書き換えられる

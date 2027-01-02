@@ -28,7 +28,7 @@ export function reference() {
   return `# 土台の部品の一覧
 
 Cavo にある部品と、引数・既定値の一覧です。Cavo のソースの説明から自動で作るので、入っている版と食い違いません。このファイルは手で直しません。
-使い方と例は、[calls.md](calls.md)（画面から使うもの）、[launch.md](launch.md)（窓と起動）、[contract.md](contract.md)（契約）にあります。
+使い方と例は、[calls.md](calls.md)（画面から使うもの）、[testing.md](testing.md)（自動テスト）、[launch.md](launch.md)（窓と起動）、[contract.md](contract.md)（契約）にあります。
 
 ## 画面側（npm の \`@ishibashi0112/cavo\`）
 
@@ -36,6 +36,10 @@ Cavo にある部品と、引数・既定値の一覧です。Cavo のソース�
 import { confirmDialog, saveFile, setUnsaved } from "@ishibashi0112/cavo";
 \`\`\`
 ${screenParts().map((p) => p.text).join("")}
+## 自動テスト（npm の \`@ishibashi0112/cavo/test\`）
+
+\`playwright.config.ts\` と \`*.test.ts\` だけが使います。Playwright の \`expect\` も、ここから import できます。
+${testParts().map((p) => p.text).join("")}
 ## C#（\`src/Cavo\`）
 
 窓にも WebView2 にも頼らない部品です。\`*.Contract\` と \`*.Impl\` から使えます。
@@ -46,20 +50,27 @@ ${csharpParts("Cavo").map((p) => p.text).join("")}
 ${csharpParts("Cavo.WinForms").map((p) => p.text).join("")}`;
 }
 
+/** 画面側の部品 */
+export const screenParts = () => exportedParts(join(repo, "client", "src"));
+
+/** 自動テストの部品 */
+export const testParts = () => exportedParts(join(repo, "client", "src", "test"));
+
 /**
- * client/src/index.ts が出しているもの。関数を先に、型を後に並べる
+ * フォルダの index.ts が出しているもの。関数を先に、型を後に並べる
+ * @param {string} src
  * @returns {{ name: string, isType: boolean, text: string }[]}
  */
-export function screenParts() {
-  const src = join(repo, "client", "src");
+function exportedParts(src) {
   /** @type {{ name: string, isType: boolean, text: string }[]} */
   const parts = [];
   for (const statement of parse(join(src, "index.ts")).statements) {
     if (!ts.isExportDeclaration(statement) || !statement.moduleSpecifier || !statement.exportClause || !ts.isNamedExports(statement.exportClause)) continue;
+    if (!/** @type {ts.StringLiteral} */ (statement.moduleSpecifier).text.startsWith(".")) continue; // ほかのパッケージのもの
     const source = parse(join(src, /** @type {ts.StringLiteral} */ (statement.moduleSpecifier).text));
     for (const element of statement.exportClause.elements) {
       const name = element.name.text;
-      const declaration = source.statements.find((s) => "name" in s && /** @type {any} */ (s).name?.text === name);
+      const declaration = source.statements.find((s) => (ts.isVariableStatement(s) ? s.declarationList.declarations[0]?.name.getText(source) === name : "name" in s && /** @type {any} */ (s).name?.text === name));
       if (!declaration) throw new Error(`${source.fileName} に ${name} がありません`);
       parts.push({ name, isType: element.isTypeOnly, text: `\n### ${name}\n\n${describe(declaration, source)}` });
     }
@@ -79,6 +90,7 @@ function describe(node, source) {
     const head = source.text.slice(/** @type {ts.Identifier} */ (node.name).getStart(source), /** @type {ts.Block} */ (node.body).getStart(source));
     return `${intro}\`\`\`ts\n${oneLine(head)}\n\`\`\`\n`;
   }
+  if (ts.isVariableStatement(node)) return intro.replace(/\n$/, "");
   if (ts.isInterfaceDeclaration(node) || ts.isClassDeclaration(node)) {
     const rows = [...node.members]
       .filter((m) => !ts.isConstructorDeclaration(m) && m.name)

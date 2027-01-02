@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:http": "vite --mode http",
     "build": "tsc && vite build",
+    "test": "playwright test",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -15,9 +16,11 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.4.0",
+    "fast-check": "^5.0.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.6"
   }

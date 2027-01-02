@@ -11,8 +11,8 @@
     "server": "dotnet run --project sample/Sample.WebHost",
     "build": "pnpm --filter sample-web build",
     "build:exe": "pnpm build && dotnet build sample/Sample.Host -c Release -nologo",
-    "check": "pnpm reference && dotnet build sample/Sample.Host -v quiet -nologo && dotnet build sample/Sample.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
+    "check": "pnpm reference && dotnet build sample/Sample.Host -v quiet -nologo && dotnet build sample/Sample.WebHost -v quiet -nologo && node client/bin/cavo.mjs spec sample && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm --filter @ishibashi0112/cavo test && dotnet test tests/Cavo.Tests -nologo"
+    "test": "pnpm --filter @ishibashi0112/cavo test && dotnet test tests/Cavo.Tests -nologo && pnpm --filter sample-web test"
   }
 }

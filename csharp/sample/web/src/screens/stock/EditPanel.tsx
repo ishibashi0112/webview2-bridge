@@ -6,10 +6,12 @@ import { bridge } from "../../bridge.ts";
 interface Props {
   part: Part;
   onSaved(part: Part): void;
+  /** ほかの人が先に保存していた */
+  onConflict(): void;
   onClose(): void;
 }
 
-export function EditPanel({ part, onSaved, onClose }: Props) {
+export function EditPanel({ part, onSaved, onConflict, onClose }: Props) {
   const [qty, setQty] = useState(String(part.qty));
   const [note, setNote] = useState(part.note ?? "");
   const [saving, setSaving] = useState(false);
@@ -29,12 +31,13 @@ export function EditPanel({ part, onSaved, onClose }: Props) {
     setSaved(false);
     setError(undefined);
     try {
-      onSaved(await bridge.parts.save({ partNo: part.partNo, qty: Number(qty), note }));
+      onSaved(await bridge.parts.save({ partNo: part.partNo, qty: Number(qty), note, updatedAt: part.updatedAt }));
       setSaved(true);
     } catch (e) {
       // 入力の決まりは C# が確かめる。どの欄の問題かも一緒に返ってくる
       if (isBusinessError(e)) setError({ message: e.message, field: errorField(e) });
       else setError({ message: "保存できませんでした。もう一度試してください。" });
+      if (errorField(e) === "updatedAt") onConflict();
     } finally {
       setSaving(false);
     }
@@ -80,7 +83,7 @@ export function EditPanel({ part, onSaved, onClose }: Props) {
         <button type="submit" disabled={saving} data-testid="edit-save">
           {saving ? "保存中…" : "保存する"}
         </button>
-        <button type="button" className="secondary" onClick={onClose}>
+        <button type="button" className="secondary" onClick={onClose} data-testid="edit-close">
           閉じる
         </button>
         {saved && (

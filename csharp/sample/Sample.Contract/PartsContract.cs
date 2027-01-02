@@ -80,7 +80,10 @@ namespace Sample.Contract
         /// <summary>変更後の在庫数。0 以上</summary>
         public int Qty { get; set; }
 
-        /// <summary>変更後の備考。省略すると消す</summary>
+        /// <summary>変更後の備考。前後の空白は取る。省略すると消す</summary>
         public string? Note { get; set; }
+
+        /// <summary>画面で開いたときの最終更新。その後にほかの人が保存していたら、上書きせずにエラーにする</summary>
+        public DateTime UpdatedAt { get; set; }
     }
 }

@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { GUIDE_DIRS, listFiles, readRules } from "../lib/sync.mjs";
-import { csharpParts, screenParts } from "../scripts/reference.mjs";
+import { csharpParts, screenParts, testParts } from "../scripts/reference.mjs";
 
 // 手引き（AGENTS.md、docs/、.claude/skills/）がソースとずれたら、ここで落ちる。
 // 中身が正しいかまでは調べられないので、土台を変えるときの手順は一番上の .claude/skills/change-cavo にある。
@@ -43,17 +43,17 @@ describe("手引き", () => {
 
   test("土台の部品は、どれも手引きに使い方がある", () => {
     const text = written.map(read).join("\n");
-    const names = [...screenParts().filter((p) => !p.isType), ...csharpParts("Cavo"), ...csharpParts("Cavo.WinForms")].map((p) => p.name);
+    const names = [...[...screenParts(), ...testParts()].filter((p) => !p.isType), ...csharpParts("Cavo"), ...csharpParts("Cavo.WinForms")].map((p) => p.name);
     assert.ok(names.includes("confirmDialog") && names.includes("JsonSettings") && names.includes("WebViewBridgeOptions"), "ソースから部品を読めていません");
     const missing = names.filter((name) => !new RegExp(`\\b${name}\\b`).test(text));
     assert.deepEqual(missing, [], "使い方を docs/cavo/ に書くか、アプリから使わないものなら scripts/reference.mjs の INTERNAL に足してください");
   });
 
   test("例の import は、実際にあるものだけ", () => {
-    const names = new Set(screenParts().map((p) => p.name));
+    const names: Record<string, Set<string>> = { "": new Set(screenParts().map((p) => p.name)), "/test": new Set(["expect", ...testParts().map((p) => p.name)]) };
     for (const path of ["README.md", ...shipped]) {
-      for (const [, list = ""] of read(path).matchAll(/import \{([^}]+)\} from "@ishibashi0112\/cavo"/g)) {
-        for (const name of list.split(",").map((n) => n.replace("type ", "").trim())) assert.ok(names.has(name), `${path} の例にある ${name} は @ishibashi0112/cavo にありません`);
+      for (const [, list = "", entry = ""] of read(path).matchAll(/import \{([^}]+)\} from "@ishibashi0112\/cavo(\/test)?"/g)) {
+        for (const name of list.split(",").map((n) => n.replace("type ", "").trim())) assert.ok(names[entry]!.has(name), `${path} の例にある ${name} は @ishibashi0112/cavo${entry} にありません`);
       }
     }
   });

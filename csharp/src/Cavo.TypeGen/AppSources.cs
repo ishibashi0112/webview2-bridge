@@ -7,9 +7,10 @@ namespace Cavo.TypeGen;
 /// <param name="Title">画面の題</param>
 /// <param name="Summary">画面のコンポーネント（export default）の /** */</param>
 /// <param name="Path">画面のファイル</param>
+/// <param name="SpecPath">画面と同じフォルダの spec.md（画面の決まり）。無ければ null</param>
 /// <param name="Calls">呼んでいる処理（parts.search）</param>
 /// <param name="Events">受け取る通知</param>
-public sealed record AppScreen(string Name, string Title, string? Summary, string Path, IReadOnlyCollection<string> Calls, IReadOnlyCollection<string> Events);
+public sealed record AppScreen(string Name, string Title, string? Summary, string Path, string? SpecPath, IReadOnlyCollection<string> Calls, IReadOnlyCollection<string> Events);
 
 /// <summary>業務の処理に書かれた new BusinessException(文面, 入力欄)。文面が文字列で書かれていなければ Message は null</summary>
 public sealed record AppError(string? Message, string? Field, string Path);
@@ -51,7 +52,8 @@ public static class AppSources
         }
         var comment = Regex.Match(File.ReadAllText(path), @"/\*\*(?<text>(?:(?!\*/).)*)\*/\s*export\s+default\b", RegexOptions.Singleline);
         var summary = Regex.Replace(comment.Groups["text"].Value, @"\s*\n\s*\*?\s*|\s+", " ").Trim();
-        return new AppScreen(name, title, summary == "" ? null : summary, path, calls, events);
+        var spec = Path.Combine(Path.GetDirectoryName(path)!, "spec.md");
+        return new AppScreen(name, title, summary == "" ? null : summary, path, File.Exists(spec) ? spec : null, calls, events);
     }
 
     private static string? Resolve(string from, string import)

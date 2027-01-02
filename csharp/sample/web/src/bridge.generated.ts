@@ -32,8 +32,10 @@ export interface SavePartRequest {
   partNo: string;
   /** 変更後の在庫数。0 以上 */
   qty: number;
-  /** 変更後の備考。省略すると消す */
+  /** 変更後の備考。前後の空白は取る。省略すると消す */
   note?: string;
+  /** 画面で開いたときの最終更新。その後にほかの人が保存していたら、上書きせずにエラーにする */
+  updatedAt: IsoDateTime;
 }
 
 export interface SearchPartsRequest {
@@ -121,3 +123,20 @@ export function createBridge(transport: Transport): Bridge {
     on: (event, handler) => transport.on(event, handler as (payload: unknown) => void),
   };
 }
+
+/** 契約の形。自動テスト（contractTests）が、契約どおりの値を作るのに使う。画面で import しなければ、配る画面には入らない */
+export const contract = {
+  /** 処理と、その要求の型 */
+  methods: {
+    "parts.search": "SearchPartsRequest",
+    "parts.save": "SavePartRequest",
+    "session.get": null,
+    "stocktake.run": null,
+  },
+  /** 要求に出てくる型。? の付いた項目は省略できる */
+  types: {
+    PartStatus,
+    SavePartRequest: { partNo: "string", qty: "int", "note?": "string", updatedAt: "dateTime" },
+    SearchPartsRequest: { "keyword?": "string", "status?": "PartStatus" },
+  },
+} as const;
