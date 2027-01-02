@@ -28,6 +28,7 @@ namespace Cavo.WinForms
         private readonly WebViewBridgeOptions _options;
         private readonly Uri _startUrl;
         private CoreWebView2? _core;
+        private LoadingCover? _loading;
 
         public WebViewBridge(WebView2 webView, WebViewBridgeOptions options)
         {
@@ -65,6 +66,13 @@ namespace Cavo.WinForms
                 throw new FileNotFoundException($"画面のファイルがありません。画面をビルドしてから exe をビルドしてください: {_options.WebRoot}");
             }
 
+            // WebView2 の立ち上げには 1 秒ほどかかる。その間も白いままにせず、画面ができるまで文字を出しておく
+            if (_options.Loading is LoadingOptions loading)
+            {
+                _webView.DefaultBackgroundColor = loading.BackColor; // 画面を描く前の一瞬も同じ色にする
+                _loading = LoadingCover.Show(_webView, loading);
+            }
+
             // 既定の作業フォルダは exe の隣で、共有フォルダや Program Files に置くと書き込めず起動できない
             await _webView.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppDataFolder, "WebView2")));
 
@@ -77,6 +85,8 @@ namespace Cavo.WinForms
             _core.ContentLoading += OnContentLoading;
             _core.NavigationStarting += OnNavigationStarting;
             _core.NewWindowRequested += OnNewWindowRequested;
+            _core.DOMContentLoaded += OnPageReady;
+            _core.NavigationCompleted += OnPageReady; // 開けなかったときも、エラーの画面が見えるよう消す
 
             if (useLocalFiles)
             {
@@ -109,12 +119,24 @@ namespace Cavo.WinForms
 
         public void Dispose()
         {
+            HideLoading();
             if (_core == null) return;
             _core.WebMessageReceived -= OnWebMessageReceived;
             _core.ContentLoading -= OnContentLoading;
             _core.NavigationStarting -= OnNavigationStarting;
             _core.NewWindowRequested -= OnNewWindowRequested;
+            _core.DOMContentLoaded -= OnPageReady;
+            _core.NavigationCompleted -= OnPageReady;
             _core = null;
+        }
+
+        /// <summary>画面の HTML を読み終えた。ここからは画面（index.html）が読み込み中の表示を受け持つ</summary>
+        private void OnPageReady(object? sender, EventArgs e) => HideLoading();
+
+        private void HideLoading()
+        {
+            _loading?.Dispose();
+            _loading = null;
         }
 
         private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)

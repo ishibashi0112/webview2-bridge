@@ -471,6 +471,13 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
   - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **開いた直後の「Loading…」を土台へ（2027-01-02、利用者がプレビューで選んで「これでいきましょう」。@ishibashi0112/cavo 0.4.0）**: exe を開くと、WebView2 の立ち上げ（1 秒ほど）と画面の読み込みの間、窓が白いままだった。動いているか分からないので、2 段で表示する
+  - ① WebView2 の立ち上げ中は、C# が窓に文字を出す（`WebViewBridgeOptions.Loading`。既定は白地に灰色の「Loading…」、`null` で出さない）。この間は HTML が使えないので、WinForms で描ける文字・色・書体だけ。画面の HTML を読み終えた（`DOMContentLoaded`、開けなかったときは `NavigationCompleted`）ら消す。`DefaultBackgroundColor` も同じ色にし、描く前の一瞬も白くしない
+  - ② 画面の HTML を読んでから React が描くまでは、`index.html` の `#root` の中の表示が受け持つ。見本は同じ文字に光を流す（プレビューで、くるくる・弾む点・帯・骨組みなど 8 つから利用者が選んだ）。色と大きさを ① とそろえると、切り替わりが見えない
+  - 既定の文字は英語（利用者「日本以外のことも考えると英語でよい」）。`Text` で変えられる
+  - 表示は WebView2 の子ではなく隣に重ねる（子にすると、後から WebView2 が作る窓の下に隠れる）。大きさは WebView2 に合わせて追う
+  - 押した後の待ちの表示は入れない。React 19 の `useTransition` で足りるので、書き方を `docs/calls.md` に書いた（client を UI ライブラリに依存させない決まりにも合う）
+  - 確かめたこと（Linux）: `pnpm check`、Chromium で見本の `index.html` の光。exe で窓の「Loading…」から画面に切り替わる様子は Windows で未確認
 - **確認・知らせ・入力のダイアログとファイルの保存を土台へ（2027-01-01、利用者が「足しましょう」。@ishibashi0112/cavo 0.3.0）**: どのアプリでも要るのに、モジュール登録は `Dialogs.tsx`（React のフック）と保存の 5 ファイル（契約・実装・窓の側・画面の側・テスト）を自分で書き、見本は別の小さな `shared/dialog.ts` を持っていた。次のアプリが写さずに済むよう土台に入れた
   - 受け持ち: ダイアログは画面だけ（HTML の `<dialog>`。exe とブラウザで同じ見た目）。保存は、中身を作るのが画面、「名前を付けて保存」と書き込み・既定のアプリで開くのが C#（Web の画面は PC の好きな場所に書けず、Excel も起動できないため）。ブラウザではダウンロードにする
   - 画面側（client）: `confirmDialog`・`noticeDialog`・`inputDialog` は React に頼らない（client を UI ライブラリに依存させない決まり）。続けて呼べば順に出す。見た目は最初に出すときに `<style>` で入れ、`:where` で強さを 0 にしてアプリの CSS が必ず勝つ。確認の既定は［キャンセル］を選んでおく（見本の決まりを引き継ぐ。モジュール登録の「はい / いいえ」は `ok`・`cancel`・`focus` で出せる）。`saveFile` は WebView2 の中なら `cavo.saveFile` を呼び、外ならダウンロード
