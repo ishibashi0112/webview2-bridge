@@ -428,7 +428,7 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
 
 **C# だけで書くフレームワーク Cavo（`csharp/`）を追加（2026-12-31）**
 - **名前は Cavo（2027-01-01、利用者が決定）**。由来は「C# の C と、WebView の V を、1 本でつないだ名前」。それまでの仮の名前は ProtoBridge。環境変数は `CAVO_DEV_URL` / `CAVO_DEV`、契約のエラーは `CAVO001`（VB 版の `WEBVIEW2_BRIDGE_*` とは別）。`[BridgeApi]`、`bridge.parts.search()`、`WebViewBridge` の bridge は役割を表す語なので残す
-- **ロゴは「1 本の線で cavo と書く」表記（2027-01-01、利用者が案 A を選択）**。`csharp/assets/` に明るい背景用と暗い背景用を置き、README の先頭で `prefers-color-scheme` により出し分ける。見本の画面と exe のアイコンには使わない（作るアプリの顔は、それぞれのアプリで決めるため）
+- **ロゴは「1 本の線で cavo と書く」表記（2027-01-01、利用者が案 A を選択）**。色は黒と白だけで、線は細め（2027-01-03 に、太い線の深い青緑と赤い点から変更。形は同じ）。`csharp/assets/` に明るい背景用と暗い背景用を置き、README の先頭で `prefers-color-scheme` により出し分ける。見本の画面と exe のアイコンには使わない（作るアプリの顔は、それぞれのアプリで決めるため）
 - 背景: 社内で VB.NET → C# と、画面の Web 化が通りそうになった。VB 版は実プロジェクトで未使用なので、混在移行はせず、C# だけの最小版を別に作る。VB 版（`dotnet/`、`packages/`、`apps/`）は変えない。`csharp/` は pnpm のワークスペースも .NET の設定も独立していて、フォルダごと別のリポジトリへ移せる
 - 利用者の要望: 外部ライブラリの依存を極力避ける（zod も外したい）、対象は Vite + React だが SolidJS 2.0 などへも移れるようにする、いつでも Web アプリへ進める
 - **契約の正は C# の interface とクラス**（VB 版は zod）。TypeScript の型は `Cavo.TypeGen` がビルドした DLL をリフレクションで読んで作る。C# 側のコード生成は無い。理由: (1) zod / tsx / JSON Schema / VB 出力の 4 段が要らなくなる、(2) 書くのは C# の開発者、(3) Web へ移っても同じ DLL を ASP.NET Core から使える。失うのは画面側の実行時検証で、代わりに C# 側が型と必須を場所つきで確かめる。TypeScript を正にする案は、TS の型の解析が重く、C# の生成も要るので見送り
