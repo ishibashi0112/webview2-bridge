@@ -471,6 +471,13 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
   - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **窓を覚える・立て直す・守る（2027-01-02、利用者「Electron や Tauri の良い面もうまく吸収して取り入れて」。@ishibashi0112/cavo 0.5.0）**: Electron の window-state 系の部品・`render-process-gone`・セキュリティの手引き、Tauri の window-state プラグイン・CSP・capabilities を見て、小さな社内アプリにも効く 3 つを既定で入れた。1 コマンドの雛形より先にしたのは、`ScreenForm.cs`・`index.html`・`vite.config.ts` がアプリの持ち物で、後から `cavo sync` しても書き換わらないため
+  - 窓を覚える: 位置・大きさ・最大化を画面（`Screen`）ごとに `%LOCALAPPDATA%\アプリ名\windows.json` へ。今あるモニターに収まらなければ寄せ、同じ画面の 2 つ目はずらす。位置の計算（`WindowPlacements.Fit`）は WinForms を知らない `Cavo` に置き、テストした。既定で有効、`RememberWindow = false` で止める
+  - 立て直す: 画面のプロセスが落ちたら、窓に理由と［読み直す］を出す。自動では開き直さない（落ち続けると止められず、入力が消えたことにも気づけない）。ダイアログにもしない（落ち続けても窓を閉じられるように）。ブラウザ本体が落ちたときは WebView2 を作り直さず、1 回だけ知らせて窓を閉じる（アプリが `CoreWebView2` に付けたイベントまで付け直すのは難しく、めったに起きないため）。GPU などは WebView2 が自分で作り直す。どれも `ErrorLog` に残す
+  - 守る: 権限（カメラ・マイク・位置・通知など）は利用者に聞かずに断る。クリップボードの読み取りだけは許す（表への貼り付けが `navigator.clipboard.readText` を使う）。`AllowedPermissions` で足せる。右クリックは編集の項目だけ（`AreBrowserAcceleratorKeysEnabled = false` は F5 を止めるだけで、右クリックの「再読み込み」は残る）。WebView2 の項目名の一覧が見つからないので、消すものではなく残すものを並べた
+  - CSP は見本の `vite.config.ts` でビルドにだけ入れる（開発サーバーは `index.html` の中のスクリプトを使うので、入れると動かない）。`style-src` の `'unsafe-inline'` は、土台のダイアログが `<style>` を足すのに要る。C# 側で応答のヘッダーに付ける形は、フォルダを割り当てる方式（`SetVirtualHostNameToFolderMapping`）ではできないので取らなかった
+  - 入れないもの: Mac と Linux、ブラウザの同梱、画面ごとの権限（Tauri の capabilities。契約の interface が公開範囲を決めている）
+  - 確かめたこと（Linux）: `pnpm check`、Mono で窓の復元・ずらし・画面外からの寄せ・［読み直す］の見た目、Chromium でビルドした見本（ダイアログ・CSV・棚卸）が CSP に止められず、差し込んだスクリプトと外への送信が止まること。Windows では未確認: 拡大率の違うモニター、落ちたときの［読み直す］、右クリックに残る項目、権限を断ること
 - **開いた直後の「Loading…」を土台へ（2027-01-02、利用者がプレビューで選んで「これでいきましょう」。@ishibashi0112/cavo 0.4.0）**: exe を開くと、WebView2 の立ち上げ（1 秒ほど）と画面の読み込みの間、窓が白いままだった。動いているか分からないので、2 段で表示する
   - ① WebView2 の立ち上げ中は、C# が窓に文字を出す（`WebViewBridgeOptions.Loading`。既定は白地に灰色の「Loading…」、`null` で出さない）。この間は HTML が使えないので、WinForms で描ける文字・色・書体だけ。画面の HTML を読み終えた（`DOMContentLoaded`、開けなかったときは `NavigationCompleted`）ら消す。`DefaultBackgroundColor` も同じ色にし、描く前の一瞬も白くしない
   - ② 画面の HTML を読んでから React が描くまでは、`index.html` の `#root` の中の表示が受け持つ。見本は同じ文字に光を流す（プレビューで、くるくる・弾む点・帯・骨組みなど 8 つから利用者が選んだ）。色と大きさを ① とそろえると、切り替わりが見えない

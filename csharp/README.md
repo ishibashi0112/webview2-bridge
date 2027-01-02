@@ -51,8 +51,8 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 
 | パス | 内容 | 配布 |
 |---|---|---|
-| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み、ファイルの保存の受け口。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
-| `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（開いた直後の「Loading…」、「名前を付けて保存」も）（net48） | exe に入る |
+| `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み、ファイルの保存の受け口、窓の位置の記憶。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
+| `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（開いた直後の「Loading…」、窓の位置の記憶、画面が止まったときの［読み直す］、「名前を付けて保存」も）（net48） | exe に入る |
 | `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
 | `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
@@ -101,7 +101,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 | 画面や機能を足す | [.claude/skills/add-screen/SKILL.md](.claude/skills/add-screen/SKILL.md) |
 | 契約の書き方、使える型 | [docs/contract.md](docs/contract.md) |
 | エラー、スレッド、通知 | [docs/calls.md](docs/calls.md) |
-| exe の起動、複数の窓、操作している人 | [docs/launch.md](docs/launch.md) |
+| exe の起動、複数の窓、画面が止まったとき、画面に許す機能、操作している人 | [docs/launch.md](docs/launch.md) |
 
 **AI に頼むとき**は、このフォルダを開いて「在庫の入庫画面を足して」のように頼むだけで済みます。
 [AGENTS.md](AGENTS.md) に守る決まりがあり、AI はそこから上の説明書と手順を読みます。Claude Code は `CLAUDE.md` 経由で同じものを読みます。
@@ -145,7 +145,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
       - app/web
 
     catalog:
-      '@ishibashi0112/cavo': 0.4.0
+      '@ishibashi0112/cavo': 0.5.0
 
     allowBuilds:
       esbuild: true
