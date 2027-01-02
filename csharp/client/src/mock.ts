@@ -36,7 +36,11 @@ export function mockTransport<Api, Events>(
       const handler = api[name]?.[action];
       if (!handler) throw new BridgeError(errorCodes.methodNotFound, `モックがありません: ${method}`);
       await new Promise((resolve) => setTimeout(resolve, delayMs));
-      return copy(await handler(copy(params) as never));
+      try {
+        return copy(await handler(copy(params) as never));
+      } finally {
+        if (await holdForTest(method)) throw new BridgeError(errorCodes.connection, "サーバーに接続できません");
+      }
     },
     on: (event, handler) => listeners.add(event, handler),
   };
@@ -45,6 +49,12 @@ export function mockTransport<Api, Events>(
 /** C# の throw new BusinessException(message, field) と同じエラー */
 export function businessError(message: string, field?: string): BridgeError {
   return new BridgeError(errorCodes.business, message, field);
+}
+
+/** 自動テスト（@ishibashi0112/cavo/test の app.hold）が、応答を止めるための口。テストでないときは何もしない。true なら応答が届かなかったことにする */
+async function holdForTest(method: string): Promise<boolean> {
+  const hold = (globalThis as { __cavoTestHold?: (method: string) => Promise<boolean> }).__cavoTestHold;
+  return hold ? hold(method) : false;
 }
 
 /** 本物と同じく JSON を通す。画面とモックが同じオブジェクトを共有して、本番だけ違う動きになるのを防ぐ */

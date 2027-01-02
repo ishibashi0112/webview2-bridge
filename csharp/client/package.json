@@ -1,6 +1,6 @@
 {
   "name": "@ishibashi0112/cavo",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "C# + WinForms + WebView2 のデスクトップアプリフレームワーク。画面側の通信路と、アプリに書き出す C# の土台",
   "keywords": [
     "webview2",
@@ -22,7 +22,10 @@
   "engines": {
     "node": ">=20.19.0"
   },
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./test": "./src/test/index.ts"
+  },
   "bin": {
     "cavo": "./bin/cavo.mjs"
   },
@@ -42,6 +45,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./test": {
+        "types": "./dist/test/index.d.ts",
+        "default": "./dist/test/index.js"
       }
     }
   },
@@ -51,8 +58,22 @@
     "test": "node --test --test-force-exit \"test/*.test.ts\"",
     "typecheck": "tsc"
   },
+  "peerDependencies": {
+    "@playwright/test": ">=1.60.0",
+    "fast-check": ">=4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "fast-check": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.13.3",
+    "fast-check": "^5.0.1",
     "typescript": "^5.9.3"
   }
 }

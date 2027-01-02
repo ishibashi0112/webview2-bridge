@@ -1,5 +1,5 @@
 {
-  // npm に出す dist/ を作る。画面側の通信路だけで、テストとコマンドは入れない
+  // npm に出す dist/ を作る。画面側の通信路だけで、アプリの自動テストの部品（src/test。Node.js で動く）は tsconfig.build.test.json が作る
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
@@ -11,5 +11,6 @@
     "checkJs": false,
     "types": []
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/test"]
 }

@@ -1,0 +1,9 @@
+{
+  // dist/test/ を作る。Node.js で動くので、Node.js の型を使ってよい
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src/test"],
+  "exclude": []
+}

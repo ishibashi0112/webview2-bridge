@@ -7,7 +7,7 @@ namespace Cavo.TypeGen;
 /// <summary>契約のアセンブリ → TypeScript 1 ファイル。使える型の規則は ContractType が持つ</summary>
 public static class TypeScriptWriter
 {
-    private static readonly string[] ReservedTypeNames = ["Transport", "BridgeApi", "BridgeEvents", "Bridge", "IsoDateTime", "Promise"];
+    private static readonly string[] ReservedTypeNames = ["Transport", "BridgeApi", "BridgeEvents", "Bridge", "IsoDateTime", "Promise", "contract"];
 
     public static string Write(Assembly contract, DocComments docs)
     {
@@ -31,6 +31,7 @@ public static class TypeScriptWriter
         WriteApi(output, methods, docs);
         WriteEvents(output, events, docs);
         WriteFactory(output, methods);
+        WriteContract(output, methods);
         return output.Replace("\r\n", "\n").ToString();
     }
 
@@ -180,6 +181,34 @@ public static class TypeScriptWriter
 
             """);
     }
+
+    /// <summary>契約の形を値でも出す。TypeScript の型は実行時に消えるので、自動テストが契約どおりの値を作るのに使う</summary>
+    private static void WriteContract(StringBuilder output, List<ApiMethod> methods)
+    {
+        var requests = new SortedDictionary<string, ContractType>(StringComparer.Ordinal);
+        foreach (var type in methods.Select(m => m.RequestType).OfType<Type>()) Collect(type, requests);
+
+        output.Append("\n/** 契約の形。自動テスト（contractTests）が、契約どおりの値を作るのに使う。画面で import しなければ、配る画面には入らない */\n");
+        output.Append("export const contract = {\n  /** 処理と、その要求の型 */\n  methods: {\n");
+        foreach (var method in methods) output.Append($"    \"{method.FullName}\": {(method.RequestType == null ? "null" : $"\"{method.RequestType.Name}\"")},\n");
+        output.Append("  },\n  /** 要求に出てくる型。? の付いた項目は省略できる */\n  types: {\n");
+        foreach (var type in requests.Values)
+        {
+            var properties = type.Kind == ContractKind.Enum ? "" : string.Join(", ", type.Properties.Select(p => $"{(p.IsOptional ? $"\"{p.JsonName}?\"" : p.JsonName)}: \"{ShapeName(p.Type)}\""));
+            output.Append(type.Kind == ContractKind.Enum ? $"    {type.Type.Name},\n" : properties == "" ? $"    {type.Type.Name}: {{}},\n" : $"    {type.Type.Name}: {{ {properties} }},\n");
+        }
+        output.Append("  },\n} as const;\n");
+    }
+
+    /// <summary>TypeScript では同じ number でも、値を作るときは整数と小数、大きさの違いが要る</summary>
+    private static string ShapeName(ContractType type) => type.Kind switch
+    {
+        ContractKind.Integer => type.Type == typeof(long) ? "long" : "int",
+        ContractKind.DateTime => "dateTime",
+        ContractKind.List => $"{ShapeName(ContractType.Of(type.Element!))}[]",
+        ContractKind.Dictionary => $"{ShapeName(ContractType.Of(type.Element!))}{{}}",
+        _ => TypeName(type),
+    };
 
     private static void WriteDoc(StringBuilder output, string? text, string indent)
     {

@@ -30,6 +30,7 @@ Cavo は学習データに無いので、**手引きに書いていない機能�
 | 画面側の部品、エラー、通知、ダイアログ | `docs/cavo/calls.md` |
 | 契約に使える型、生成するもの | `docs/cavo/contract.md` |
 | exe の起動、窓、設定 | `docs/cavo/launch.md` |
+| 自動テストの部品、`cavo spec` | `docs/cavo/testing.md` |
 | 仮のデータ | `docs/cavo/mock.md` |
 | 守る決まり、プロジェクトの構成、コマンド | `AGENTS.md` の `cavo:begin`〜`cavo:end` |
 | 考え方、どこに書くか | `docs/cavo/concept.md` |

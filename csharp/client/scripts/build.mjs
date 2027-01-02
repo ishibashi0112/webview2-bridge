@@ -1,5 +1,5 @@
 // npm に出す形を作る。どれも git には入れない。
-//   dist/    画面側の JavaScript と型
+//   dist/    画面側と自動テストの部品の JavaScript と型
 //   dotnet/  C# の土台の写し（cavo sync がアプリの src/ に書き出す）
 //   guide/   手引きの写し（cavo sync がアプリに書き出す）
 //   sample/  見本のアプリの写し（手引きから読む。書き出さない）
@@ -15,7 +15,9 @@ const repo = resolve(root, "..");
 
 for (const dir of ["dist", "dotnet", "guide", "sample"]) rmSync(join(root, dir), { recursive: true, force: true });
 
-execFileSync(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", join(root, "tsconfig.build.json")], { stdio: "inherit" });
+for (const config of ["tsconfig.build.json", "tsconfig.build.test.json"]) {
+  execFileSync(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", join(root, config)], { stdio: "inherit" });
+}
 
 for (const name of [...DOTNET_DIRS, ...DOTNET_FILES]) copy(join(repo, "src", name), join(root, "dotnet", name));
 copy(join(repo, "sample"), join(root, "sample"));
@@ -40,7 +42,7 @@ function copy(from, to) {
     filter: (path) => {
       const names = relative(repo, path).split(sep);
       const file = names.at(-1) ?? "";
-      return !names.some((n) => ["bin", "obj", "dist", "node_modules", ".vs"].includes(n)) && !file.endsWith(".user") && !file.endsWith(".settings.json");
+      return !names.some((n) => ["bin", "obj", "dist", "node_modules", ".vs", "test-results", "playwright-report"].includes(n)) && !file.endsWith(".user") && !file.endsWith(".settings.json");
     },
   });
 }

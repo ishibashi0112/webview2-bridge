@@ -10,6 +10,8 @@ export function createMock(emit: MockEmit<BridgeEvents>): MockApi<BridgeApi> {
     part("BR-6305", "深溝玉軸受 6305", 14, 920.5, "次回入荷 1 月中旬"),
     part("BT-M08-25", "六角ボルト M8×25", 2400, 12.8),
     part("GS-P40", "O リング P40", 0, 65, "代替品 P40-V あり"),
+    part("SP-2230", "圧縮ばね 22×30", 57, 210),
+    part("VL-15A", "ボールバルブ 15A", 9, 3480),
   ];
 
   return {
@@ -22,10 +24,11 @@ export function createMock(emit: MockEmit<BridgeEvents>): MockApi<BridgeApi> {
         const hit = (p: Part) => p.partNo.toLowerCase().includes(word) || p.name.toLowerCase().includes(word);
         return { items: parts.filter((p) => hit(p) && (!status || p.status === status)) };
       },
-      save({ partNo, qty, note }) {
+      save({ partNo, qty, note, updatedAt }) {
         if (qty < 0) throw businessError("在庫数は 0 以上で入力してください", "qty");
         const target = parts.find((p) => p.partNo === partNo);
         if (!target) throw businessError(`品番 ${partNo} は登録されていません`, "partNo");
+        if (target.updatedAt !== updatedAt) throw businessError(`開いた後に ${target.updatedBy} さんが保存しています。閉じてから、もう一度選んでください`, "updatedAt");
         return Object.assign(target, { qty, note: note?.trim() || undefined, status: statusOf(qty), updatedAt: new Date().toISOString(), updatedBy: userName });
       },
     },

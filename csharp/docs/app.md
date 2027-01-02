@@ -19,7 +19,7 @@ flowchart LR
 
 部品の在庫を探し、在庫数と備考を直す。表は CSV で保存できる
 
-開くときの名前は `stock`、ソースは [StockScreen.tsx](../sample/web/src/screens/stock/StockScreen.tsx)。
+開くときの名前は `stock`、ソースは [StockScreen.tsx](../sample/web/src/screens/stock/StockScreen.tsx)、画面の決まりは [spec.md](../sample/web/src/screens/stock/spec.md)。
 
 | 使う処理 | すること |
 |---|---|
@@ -31,7 +31,7 @@ flowchart LR
 
 全部品を数えて、在庫金額の合計を出す。時間のかかる処理の進み具合を、C# からの通知で受ける見本
 
-開くときの名前は `stocktake`、ソースは [StocktakeScreen.tsx](../sample/web/src/screens/stocktake/StocktakeScreen.tsx)。
+開くときの名前は `stocktake`、ソースは [StocktakeScreen.tsx](../sample/web/src/screens/stocktake/StocktakeScreen.tsx)、画面の決まりは [spec.md](../sample/web/src/screens/stocktake/spec.md)。
 
 | 使う処理 | すること |
 |---|---|
@@ -74,7 +74,8 @@ flowchart LR
 |---|---|---|
 | `partNo` | 直す部品の品番 | 文字列 |
 | `qty` | 変更後の在庫数。0 以上 | 整数 |
-| `note` | 変更後の備考。省略すると消す | 文字列（省略できる） |
+| `note` | 変更後の備考。前後の空白は取る。省略すると消す | 文字列（省略できる） |
+| `updatedAt` | 画面で開いたときの最終更新。その後にほかの人が保存していたら、上書きせずにエラーにする | 日時 |
 
 返る値: [Part](#part)
 
@@ -164,4 +165,5 @@ C# から画面へ届く知らせです。進み具合の表示などの補助�
 | 文面 | 入力欄 | 出している所 |
 |---|---|---|
 | 在庫数は 0 以上で入力してください | `qty` | [PartsApi.cs](../sample/Sample.Impl/PartsApi.cs) |
+| 開いた後に {part.UpdatedBy} さんが保存しています。閉じてから、もう一度選んでください | `updatedAt` | [PartsApi.cs](../sample/Sample.Impl/PartsApi.cs) |
 | 品番 {request.PartNo} は登録されていません | `partNo` | [PartsApi.cs](../sample/Sample.Impl/PartsApi.cs) |

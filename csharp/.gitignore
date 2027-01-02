@@ -10,3 +10,6 @@ obj/
 artifacts/
 # 設定ファイル。接続文字列などを書くので入れない（書き方は *.settings.example.json）
 *.settings.json
+# 自動テストの結果（失敗したときの画面など）
+test-results/
+playwright-report/

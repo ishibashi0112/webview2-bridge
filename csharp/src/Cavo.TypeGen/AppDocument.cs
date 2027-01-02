@@ -58,7 +58,7 @@ public static class AppDocument
         {
             output.Append($"\n### {screen.Title}\n\n");
             if (screen.Summary != null) output.Append($"{Cell(screen.Summary)}\n\n");
-            output.Append($"開くときの名前は `{screen.Name}`、ソースは {link(screen.Path)}。\n");
+            output.Append($"開くときの名前は `{screen.Name}`、ソースは {link(screen.Path)}{(screen.SpecPath == null ? "" : $"、画面の決まりは {link(screen.SpecPath)}")}。\n");
             var calls = methods.Where(m => screen.Calls.Contains(m.FullName)).Select(m => $"| {Ref(m.FullName)} | {Cell(docs.Of(m.Info))} |\n").ToList();
             var received = events.Where(e => screen.Events.Contains(e.Name)).Select(e => $"| {Ref(e.Name)}（通知） | {Cell(docs.Of(e.Type))} |\n").ToList();
             if (calls.Count + received.Count > 0) output.Append("\n| 使う処理 | すること |\n|---|---|\n").AppendJoin("", calls).AppendJoin("", received);

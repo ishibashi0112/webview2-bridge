@@ -28,6 +28,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 - **あとから Web アプリにしやすい**: 画面と処理を分けてあるので、移すときの作り直しが少なく済む
 - **Visual Studio が要らない**: `.sln` も designer のファイルも無い。好きなエディターで書き、`dotnet` と `pnpm` のコマンドでビルドする
 - **AI に任せやすい**: 考え方、守る決まり、手順（`AGENTS.md`、スキル）を同梱していて、版を上げると一緒に新しくなる
+- **仕様とテストがずれない**: 画面の決まりを日本語で 1 行ずつ書き、同じ名前のテストを付ける。同じテストを、仮のデータと本物の C# の両方に流す
 - **説明書が古くならない**: 人が読む「画面と処理の一覧」を、ビルドのたびにソースから作る（[見本の説明書](docs/app.md)）
 
 ## 外部への依存
@@ -40,7 +41,7 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 | 配布する exe | `System.Text.Json` | .NET 標準の JSON。4.8 には入っていないので公式パッケージで足す（関連を含めて DLL 9 個、約 1.3 MB）。すべて Microsoft 製 |
 | 画面側の土台（npm の `@ishibashi0112/cavo`） | なし | — |
 | 見本の画面（`sample/web/`） | `react`、`react-dom` | 画面のライブラリ。別のものに替えられる |
-| 開発 PC だけ | Vite、TypeScript、xunit、.NET 8 以降の SDK | 配布物には入らない |
+| 開発 PC だけ | Vite、TypeScript、Playwright、fast-check、xunit、.NET 8 以降の SDK | 配布物には入らない |
 
 - **自作しているもの**: 呼び出しの振り分け（`Dispatcher.cs`）、TypeScript の型の生成（`TypeGen`）、画面側の通信路（`client/`）
 - **zod を使わない**のは、依存を減らすためというより、契約を C# と zod の 2 か所に書かないためです。画面から来た値の確認は C# がします。
@@ -55,17 +56,17 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 | `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み、ファイルの保存の受け口、窓の位置の記憶。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
 | `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（開いた直後の「Loading…」、窓の位置の記憶、画面が止まったときの［読み直す］、「名前を付けて保存」も）（net48） | exe に入る |
 | `src/Cavo.TypeGen` | C# の契約 → TypeScript の型と、人が読む説明書 `docs/app.md` | 開発 PC だけ |
-| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存と、上の `src/` と手引きをアプリに書き出すコマンド。React などに依存しない | 画面に入る |
+| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存、自動テストの部品（`@ishibashi0112/cavo/test`）と、上の `src/` と手引きをアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
 | `AGENTS.md`、`docs/cavo`、`.claude/skills` | 手引き。人と AI が同じものを読む | — |
-| `tests` | C# のテスト。画面側とコマンドのテストは `client/test` | — |
+| `tests` | 土台の C# のテスト。画面側とコマンドのテストは `client/test`、見本のアプリのテストは画面のフォルダの `*.test.ts` | — |
 | `RELEASING.md` | npm の `@ishibashi0112/cavo` を公開する手順 | — |
 
 作ったアプリには、土台を npm の `@ishibashi0112/cavo` 1 つで届けます。画面側はふつうの npm のパッケージとして使い、C# の土台（`src/`）と手引きは `pnpm cavo sync` がアプリに書き出します。
 
 ## 動かす
 
-必要なのは .NET SDK（8 以降）、Node.js、pnpm です。Visual Studio や .NET Framework の開発キットは要りません（4.8 用のビルドに要るファイルは、SDK が NuGet から取ってきます）。
+必要なのは .NET SDK（8 以降）、Node.js（22.12 以降）、pnpm です。Visual Studio や .NET Framework の開発キットは要りません（4.8 用のビルドに要るファイルは、SDK が NuGet から取ってきます）。
 `csharp/` で実行します。
 
 ```sh
@@ -73,8 +74,10 @@ pnpm install
 pnpm dev                 # 画面だけ。モックのデータで動く（http://localhost:5173）
 pnpm server              # 本物の C# を Web サーバーで動かす（別の端末で pnpm dev:http）
 
-pnpm check               # 変更したら必ず通す（C# のビルド、型チェック、テスト）
+pnpm check               # 変更したら必ず通す（C# のビルド、仕様とテストの照らし合わせ、型チェック、テスト）
 ```
+
+Mac と Linux では、`pnpm check` の前に一度だけ、テスト用のブラウザを入れます（`pnpm --filter sample-web exec playwright install chromium`）。Windows では、入っている Edge を使うので要りません。
 
 exe（実行は Windows だけ。ビルドは Mac / Linux でもできる）:
 
@@ -104,6 +107,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 | 画面や機能を足す | [.claude/skills/cavo-add-screen/SKILL.md](.claude/skills/cavo-add-screen/SKILL.md) |
 | 契約の書き方、使える型 | [docs/cavo/contract.md](docs/cavo/contract.md) |
 | エラー、スレッド、待っている間の表示、ダイアログ、ファイルの保存、通知 | [docs/cavo/calls.md](docs/cavo/calls.md) |
+| 仕様とテスト | [docs/cavo/testing.md](docs/cavo/testing.md) |
 | 仮のデータ | [docs/cavo/mock.md](docs/cavo/mock.md) |
 | exe の起動、複数の窓、画面が止まったとき、画面に許す機能、操作している人 | [docs/cavo/launch.md](docs/cavo/launch.md) |
 | 部品の一覧（引数と既定値） | [docs/cavo/reference.md](docs/cavo/reference.md) |
@@ -145,7 +149,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
         "server": "dotnet run --project app/Warehouse.WebHost",
         "build": "pnpm --filter warehouse-web build",
         "build:exe": "pnpm build && dotnet build app/Warehouse.Host -c Release -nologo",
-        "check": "cavo sync --check && dotnet build app/Warehouse.Host -v quiet -nologo && dotnet build app/Warehouse.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
+        "check": "cavo sync --check && dotnet build app/Warehouse.Host -v quiet -nologo && dotnet build app/Warehouse.WebHost -v quiet -nologo && cavo spec && pnpm typecheck && pnpm test",
         "typecheck": "pnpm -r typecheck",
         "test": "pnpm -r --if-present test"
       },
@@ -160,7 +164,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
       - app/web
 
     catalog:
-      '@ishibashi0112/cavo': 0.5.0
+      '@ishibashi0112/cavo': 0.6.0
 
     allowBuilds:
       esbuild: true
@@ -172,7 +176,7 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 9. `pnpm check` を通す。`docs/app.md` ができる。`src/` と手引きも含めて、すべてをコミットする
 
 `src/` と手引きは手で直しません。直すと `pnpm check` の最初の `cavo sync --check` が止めます。足りない所があったら、アプリで直さず Cavo 本体に直しを頼みます。
-見本の画面（部品在庫、棚卸）は、自分の画面ができたら消してかまいません。書き方の手本は `node_modules/@ishibashi0112/cavo/sample/` にいつもあります。
+見本の画面（部品在庫、棚卸）は、自分の画面ができたら、フォルダごと消してかまいません（決まりとテストも一緒に消えます。`web/src/contract.test.ts` の値は自分のものに替えます）。書き方の手本は `node_modules/@ishibashi0112/cavo/sample/` にいつもあります。
 
 ### 土台を新しくする
 

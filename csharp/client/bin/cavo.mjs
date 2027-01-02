@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// cavo のコマンド。今は C# の土台と手引きをアプリへ書き出す sync だけ。
+// cavo のコマンド。C# の土台と手引きをアプリへ書き出す sync と、仕様とテストを照らし合わせる spec。
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkSpecs } from "../lib/spec.mjs";
 import { compare, expectedFiles, write } from "../lib/sync.mjs";
 
 const USAGE = `使い方:
   cavo sync           C# の土台（src/）と手引き（docs/cavo/、.claude/skills/cavo-*/、AGENTS.md の Cavo の決まり）を書き出す
   cavo sync --check   土台と手引きが、入っている Cavo と同じか確かめる。違えば書き出さずに 1 で終わる
+  cavo spec [フォルダ]  仕様（spec.md）の 1 行ずつに、同じ名前のテストがあるか確かめる。無ければ 1 で終わる
   cavo --version      版を出す
 
-アプリの一番上のフォルダ（pnpm-workspace.yaml のある所）に書き出します。`;
+アプリの一番上のフォルダ（pnpm-workspace.yaml のある所）に書き出し、その中を確かめます。`;
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const version = /** @type {{ version: string }} */ (JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"))).version;
@@ -24,6 +26,7 @@ function main(args) {
     console.log(version);
     return 0;
   }
+  if (command === "spec" && options.length <= 1 && !options[0]?.startsWith("-")) return spec(resolve(options[0] ?? findAppRoot(process.cwd())));
   if (command !== "sync" || options.some((o) => o !== "--check")) {
     console.error(USAGE);
     return command === undefined || command === "--help" || command === "-h" ? 0 : 2;
@@ -59,6 +62,20 @@ function main(args) {
   const { changed, missing, extra } = write(expected, appRoot);
   const count = changed.length + missing.length + extra.length;
   console.log(count === 0 ? same : `Cavo ${version} の C# の土台と手引きを書き出しました（書き直し ${changed.length}、追加 ${missing.length}、削除 ${extra.length}）。`);
+  return 0;
+}
+
+/** @param {string} folder */
+function spec(folder) {
+  const { rules, byHand, problems } = checkSpecs(folder);
+  if (problems.length > 0) {
+    console.error(`仕様とテストが合っていません（${problems.length} 件）。書き方は docs/cavo/testing.md`);
+    for (const problem of problems) console.error(`  ${problem}`);
+    return 1;
+  }
+  if (rules.length === 0) console.log("仕様（spec.md）はまだありません。");
+  else console.log(`仕様 ${rules.length} 件のうち、${rules.length - byHand.length} 件に同じ名前のテストがあります。`);
+  for (const { id, text } of byHand) console.log(`  人が確かめる: ${id} ${text}`);
   return 0;
 }
 

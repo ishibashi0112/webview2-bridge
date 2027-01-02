@@ -1,7 +1,7 @@
 # 土台の部品の一覧
 
 Cavo にある部品と、引数・既定値の一覧です。Cavo のソースの説明から自動で作るので、入っている版と食い違いません。このファイルは手で直しません。
-使い方と例は、[calls.md](calls.md)（画面から使うもの）、[launch.md](launch.md)（窓と起動）、[contract.md](contract.md)（契約）にあります。
+使い方と例は、[calls.md](calls.md)（画面から使うもの）、[testing.md](testing.md)（自動テスト）、[launch.md](launch.md)（窓と起動）、[contract.md](contract.md)（契約）にあります。
 
 ## 画面側（npm の `@ishibashi0112/cavo`）
 
@@ -239,6 +239,84 @@ type MockEmit<Events> = <K extends keyof Events & string>(event: K, payload: Eve
 | 項目 | 説明 |
 |---|---|
 | `delayMs?: number` | 応答までの待ち時間。読み込み中の表示を確かめられるよう、既定で少し待つ |
+
+## 自動テスト（npm の `@ishibashi0112/cavo/test`）
+
+`playwright.config.ts` と `*.test.ts` だけが使います。Playwright の `expect` も、ここから import できます。
+
+### cavoTests
+
+playwright.config.ts の中身。web/src にある *.test.ts を、仮のデータと本物の C# の両方に流す。<br>
+画面の開発サーバーと C# のビルドは自動で行う。pnpm dev や pnpm server を動かしている間でもよい。
+`export default cavoTests({ server: "../Warehouse.WebHost" });`
+
+```ts
+cavoTests({ server }: CavoTestsOptions): PlaywrightTestConfig<{ target: TestTarget }>
+```
+
+### test
+
+Playwright の test に、テスト中のアプリ app を足したもの。page など、Playwright のものもそのまま使える。<br>
+テストが見ていなくても、C# の想定外の例外か、画面の捕まえていないエラーがあれば失敗にする。
+
+### contractTests
+
+契約にあるすべての処理を、契約どおりのいろいろな値で呼び、想定外の例外にならない（結果か業務エラーが返る）ことを確かめる。<br>
+mock を渡すと、仮のデータが C# と同じ答えを返すかも確かめる（日時の値は比べない）。
+処理を足すと、テストも自動で増える。落ちたときは、いちばん簡単な値まで縮めて知らせる。<br>
+`contractTests(contract, { values: { partNo: ["BR-6204"] }, mock: createMock });`
+
+```ts
+contractTests(contract: Contract, options: ContractTestsOptions = {}): void
+```
+
+### CavoTestsOptions
+
+| 項目 | 説明 |
+|---|---|
+| `server: string` | 本物の C# を動かす Web サーバーのプロジェクト。playwright.config.ts からの相対パス（"../Warehouse.WebHost"） |
+
+### App
+
+テスト中のアプリ。createBridge(app) とすると、画面の操作とは別に C# を呼べる（ほかの人が先に保存した、など）。
+
+`Pick<Transport, "call" \| "on">` の項目も使えます。
+
+| 項目 | 説明 |
+|---|---|
+| `open(screen: string): Promise<void>` | 画面を開く。名前は web/src/screens/index.ts のもの |
+| `hold(method: string): Promise<HeldResponse>` | 次に呼ばれた 1 回の応答を、release か lose を呼ぶまで止める。method は "parts.save" の形 |
+| `savedFile(action: () => Promise<unknown>): Promise<SavedFile>` | action（保存のボタンを押すなど）で、画面が saveFile に渡したファイルを受け取る |
+
+### HeldResponse
+
+止めている応答
+
+| 項目 | 説明 |
+|---|---|
+| `arrived(): Promise<void>` | 画面がその処理を呼び、応答を待っている状態になるまで待つ |
+| `release(): void` | 応答を画面に届ける |
+| `lose(): void` | 応答が届かなかったことにする（通信が切れたときと同じ）。C# の処理は終わっている |
+
+### SavedFile
+
+画面が saveFile で保存したファイル
+
+| 項目 | 説明 |
+|---|---|
+| `fileName: string` |  |
+| `bytes: Uint8Array` | 中身。文字のファイルは new TextDecoder().decode(bytes) で読む（先頭の印は取れる） |
+
+### ContractTestsOptions
+
+| 項目 | 説明 |
+|---|---|
+| `values?: Readonly<Record<string, readonly unknown[]>>` | 実際にある値。キーは要求の項目の名前（partNo など）。でたらめな値に混ぜて使う。無いと、ほとんどが「登録されていません」で終わる |
+| `prepare?: Readonly<Record<string, (request: never, bridge: Transport) => unknown>>` | 送る前に、要求を直す。キーは "parts.save" の形。読んだばかりの更新日時を付ける、など。bridge は createBridge に渡せる |
+| `mock?: (emit: never) => object` | 仮のデータ（mock.ts の createMock）。渡すと、C# と同じ答えを返すかも確かめる |
+| `notMocked?: readonly string[]` | 仮のデータと比べない処理（仮のデータでは保存しない、など） |
+| `skip?: readonly string[]` | 試さない処理（機器を動かす、1 回に何分もかかる、など） |
+| `runs?: number` | 処理ごとに試す回数。既定は 100。値は毎回同じなので、通ったり落ちたりはしない |
 
 ## C#（`src/Cavo`）
 
