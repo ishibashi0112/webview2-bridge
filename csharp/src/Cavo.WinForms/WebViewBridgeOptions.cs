@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.IO;
 
 namespace Cavo.WinForms
@@ -30,11 +31,32 @@ namespace Cavo.WinForms
         /// 受けると、画面が作ったファイルを「名前を付けて保存」で選ばせて書き、頼まれれば既定のアプリで開く
         /// </summary>
         public FileSaveOptions? FileSave { get; set; }
+
+        /// <summary>
+        /// 画面ができるまで窓に出す表示（WebView2 の立ち上げ中）。既定は白地に灰色の「Loading…」。null にすると出さない。
+        /// 画面の index.html にも同じ色・大きさの表示を置くと、切り替わりが見えない
+        /// </summary>
+        public LoadingOptions? Loading { get; set; } = new LoadingOptions();
     }
 
     public sealed class FileSaveOptions
     {
         /// <summary>「名前を付けて保存」で最初に開くフォルダ。指定しない・無いときは Windows が決める（前に保存したフォルダなど）</summary>
         public string? InitialFolder { get; set; }
+    }
+
+    public sealed class LoadingOptions
+    {
+        /// <summary>出す文字。"" にすると背景の色だけになる</summary>
+        public string Text { get; set; } = "Loading…";
+
+        /// <summary>背景の色。画面の背景（index.html の html の background）と同じにする。WebView2 が画面を描く前の色にもなる</summary>
+        public Color BackColor { get; set; } = Color.White;
+
+        /// <summary>文字の色</summary>
+        public Color ForeColor { get; set; } = Color.FromArgb(0x86, 0x8E, 0x96);
+
+        /// <summary>文字の書体。null（既定）なら Segoe UI Semibold 15pt。画面の CSS の font: 600 20px "Segoe UI" と同じ大きさ</summary>
+        public Font? Font { get; set; }
     }
 }

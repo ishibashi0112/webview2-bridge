@@ -4,9 +4,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>在庫管理</title>
+    <style>
+      /* exe を開いた直後の表示（docs/launch.md の「開いた直後の表示」）。
+         窓の「Loading…」（ScreenForm.cs の Loading）と色・大きさをそろえ、画面ができるまで文字に光を流す。React が #root を描くと消える */
+      html { background: #f3f6f5; }
+      .cavo-loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 20px "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; }
+      .cavo-loading span {
+        color: transparent;
+        background: linear-gradient(90deg, #98a6a7 30%, #0b6b62 45%, #18a394 50%, #0b6b62 55%, #98a6a7 70%) 0 0 / 200% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        animation: cavo-loading 1.6s linear infinite;
+      }
+      @keyframes cavo-loading { to { background-position: -200% 0; } }
+      @media (prefers-reduced-motion: reduce) { .cavo-loading span { animation: none; background: none; color: #98a6a7; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="cavo-loading" role="status"><span>Loading…</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

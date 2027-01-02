@@ -26,7 +26,7 @@ namespace Sample.Host
         {
             Screen = screen;
             User = user;
-            Text = "開いています…";
+            Text = "在庫管理"; // 画面を開くと、画面の <title> に変わる
             ClientSize = new Size(1100, 720);
             Controls.Add(_webView);
 
@@ -37,6 +37,8 @@ namespace Sample.Host
                 DevServerUrl = IsDebugBuild ? Environment.GetEnvironmentVariable("CAVO_DEV_URL") : null,
                 DevMode = IsDebugBuild || Environment.GetEnvironmentVariable("CAVO_DEV") == "1",
                 FileSave = new FileSaveOptions(), // 画面の saveFile（CSV で保存）を受ける
+                // 画面ができるまでの「Loading…」。色は web/index.html の .cavo-loading とそろえる
+                Loading = new LoadingOptions { BackColor = ColorTranslator.FromHtml("#f3f6f5"), ForeColor = ColorTranslator.FromHtml("#98a6a7") },
             });
             Apis.Register(_bridge.Dispatcher, db, new FixedUser(user), _bridge);
 

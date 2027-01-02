@@ -27,6 +27,33 @@
 `Sample.Impl` に interface（例: `IFilePicker`）を作り、`Sample.Host` で `bridge.RunOnUiThreadAsync(...)` を使って実装して渡します。
 画面で作ったファイルの保存は土台にあります（下の「ファイルの保存」）。
 
+## 待っている間の表示
+
+押してから結果が出るまでは、React の `useTransition` で待ちを表します。土台に部品はありません。
+
+```tsx
+const [pending, startTransition] = useTransition();
+
+function load() {
+  startTransition(async () => {
+    try {
+      const result = await bridge.parts.search({ keyword });
+      startTransition(() => setItems(result.items)); // await の後の更新も startTransition で包む
+    } catch (e) {
+      setError(messageOf(e)); // 包まないと、エラーは画面全体のエラーになる
+    }
+  });
+}
+
+<button type="button" onClick={load} disabled={pending}>{pending ? "読み込み中…" : "読み込む"}</button>
+<div className="busy" hidden={!pending}>読み込み中…</div>
+```
+
+- 待っている間はボタンを押せなくする。2 回押しても 2 回呼ばない
+- 0.3 秒より早く終わる処理で表示がちらつかないよう、表示は少し遅れて出す（`.busy { animation: busy-show 0s 0.3s both; } @keyframes busy-show { from { visibility: hidden; } }`）
+- 表はそのまま残し、上に薄く重ねるか、件数の横に出す。表を消すと、読み終えたときに画面が跳ねる
+- 進み具合が分かる処理は、通知で `<progress>` を出す（下の「通知」、見本の `screens/stocktake/`）
+
 ## 保存していない変更
 
 画面に入力の途中があるときは、`@ishibashi0112/cavo` の `setUnsaved(true)` を呼び、保存したら `setUnsaved(false)` に戻します。

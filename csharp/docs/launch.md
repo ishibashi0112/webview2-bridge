@@ -33,6 +33,26 @@ protected override Form CreateWindow(IReadOnlyList<string> args)
 }
 ```
 
+## 開いた直後の表示
+
+exe を開いてから画面ができるまでは、2 段で「Loading…」を出します。色と大きさをそろえると、同じ文字が途中から光り始めるように見え、切り替わりは見えません。
+
+| 間 | 描くもの | 書く所 |
+|---|---|---|
+| WebView2 の立ち上げ中（最初の 1 秒ほど） | 窓（C#）。文字・背景の色・書体 | `ScreenForm.cs` の `WebViewBridgeOptions.Loading` |
+| 画面の HTML を読んでから、React が描くまで | 画面。文字に光が流れる | `web/index.html` の `.cavo-loading` |
+
+```csharp
+Loading = new LoadingOptions { BackColor = ColorTranslator.FromHtml("#f3f6f5"), ForeColor = ColorTranslator.FromHtml("#98a6a7") },
+```
+
+- 書かなければ、白地に灰色の「Loading…」が出る。`Text` で文字を変え（`Text = "読み込み中…"`）、`Loading = null` で出さない
+- 窓の表示は、画面の HTML を読み終えると消える。WebView2 が画面を描く前の一瞬も `BackColor` の色になり、白く光らない
+- `BackColor` は画面の背景（`index.html` の `html { background }`）と、`ForeColor` は `.cavo-loading` の灰色と同じにする。書体の既定は Segoe UI Semibold 15pt で、CSS の `font: 600 20px "Segoe UI"` と同じ大きさ
+- `.cavo-loading` は `#root` の中に置く。React が最初に描くときに消えるので、消す処理は要らない
+- Windows の「アニメーション効果」を切っている PC では、光を流さない（`prefers-reduced-motion`）
+- 押した後の待ちの表示は画面の仕事（`docs/calls.md` の「待っている間の表示」）
+
 ## 起動で失敗したとき
 
 exe が何も出さずに終わることが無いよう、`CavoApplication` が次のことを引き受けます。アプリで足すものはありません。
