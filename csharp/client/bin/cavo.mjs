@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// cavo のコマンド。今は C# の土台をアプリの src/ へ書き出す sync だけ。
+// cavo のコマンド。今は C# の土台と手引きをアプリへ書き出す sync だけ。
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compare, expectedFiles, write } from "../lib/sync.mjs";
 
 const USAGE = `使い方:
-  cavo sync           C# の土台（Cavo、Cavo.WinForms、Cavo.TypeGen）を src/ に書き出す
-  cavo sync --check   src/ が入っている Cavo と同じか確かめる。違えば書き出さずに 1 で終わる
+  cavo sync           C# の土台（src/）と手引き（docs/cavo/、.claude/skills/cavo-*/、AGENTS.md の Cavo の決まり）を書き出す
+  cavo sync --check   土台と手引きが、入っている Cavo と同じか確かめる。違えば書き出さずに 1 で終わる
   cavo --version      版を出す
 
-アプリの一番上のフォルダ（pnpm-workspace.yaml のある所）の src/ に書き出します。`;
+アプリの一番上のフォルダ（pnpm-workspace.yaml のある所）に書き出します。`;
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const version = /** @type {{ version: string }} */ (JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"))).version;
@@ -29,37 +29,36 @@ function main(args) {
     return command === undefined || command === "--help" || command === "-h" ? 0 : 2;
   }
 
-  const from = join(packageRoot, "dotnet");
   if (!realpathSync(packageRoot).split(sep).includes("node_modules")) {
-    console.error("cavo sync は、npm から @ishibashi0112/cavo を入れたアプリで使います。Cavo 本体のリポジトリでは、src/ が土台の元なので書き出しません。");
+    console.error("cavo sync は、npm から @ishibashi0112/cavo を入れたアプリで使います。Cavo 本体のリポジトリでは、src/ と docs/cavo/ が元なので書き出しません。");
     return 2;
   }
-  if (!existsSync(from)) {
-    console.error(`入っている Cavo ${version} に C# の土台がありません（${from}）。pnpm install をやり直してください。`);
+  if (!existsSync(join(packageRoot, "dotnet")) || !existsSync(join(packageRoot, "guide"))) {
+    console.error(`入っている Cavo ${version} に C# の土台と手引きがありません（${packageRoot}）。pnpm install をやり直してください。`);
     return 2;
   }
 
-  const to = join(findAppRoot(process.cwd()), "src");
-  const expected = expectedFiles(from, version);
-  const shown = (/** @type {string} */ key) => `src/${key}`;
+  const appRoot = findAppRoot(process.cwd());
+  const expected = expectedFiles(packageRoot, version);
+  const same = `C# の土台と手引きは Cavo ${version} と同じです。`;
 
   if (options.includes("--check")) {
-    const { changed, missing, extra } = compare(expected, to);
+    const { changed, missing, extra } = compare(expected, appRoot);
     if (changed.length + missing.length + extra.length === 0) {
-      console.log(`src/ の C# の土台は Cavo ${version} と同じです。`);
+      console.log(same);
       return 0;
     }
-    console.error(`src/ の C# の土台が、入っている Cavo ${version} と違います。`);
-    for (const key of changed) console.error(`  違う: ${shown(key)}`);
-    for (const key of missing) console.error(`  無い: ${shown(key)}`);
-    for (const key of extra) console.error(`  余分: ${shown(key)}`);
-    console.error("pnpm cavo sync で書き直してください。土台を直したいときは、src/ ではなく Cavo 本体を直します。");
+    console.error(`C# の土台か手引きが、入っている Cavo ${version} と違います。`);
+    for (const key of changed) console.error(`  違う: ${key}`);
+    for (const key of missing) console.error(`  無い: ${key}`);
+    for (const key of extra) console.error(`  余分: ${key}`);
+    console.error("pnpm cavo sync で書き直してください。土台や手引きを直したいときは、Cavo 本体を直します。アプリだけの決まりは、AGENTS.md の cavo:begin より前に書きます。");
     return 1;
   }
 
-  const { changed, missing, extra } = write(expected, to);
+  const { changed, missing, extra } = write(expected, appRoot);
   const count = changed.length + missing.length + extra.length;
-  console.log(count === 0 ? `src/ の C# の土台は Cavo ${version} と同じです。` : `src/ に Cavo ${version} の C# の土台を書き出しました（書き直し ${changed.length}、追加 ${missing.length}、削除 ${extra.length}）。`);
+  console.log(count === 0 ? same : `Cavo ${version} の C# の土台と手引きを書き出しました（書き直し ${changed.length}、追加 ${missing.length}、削除 ${extra.length}）。`);
   return 0;
 }
 

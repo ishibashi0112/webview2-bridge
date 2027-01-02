@@ -6,7 +6,29 @@
 
 ## 1. テストを書く
 
-`sample/Sample.Tests/` を作ります。プロジェクトファイルは `tests/Cavo.Tests/Cavo.Tests.csproj` を写し、参照を `..\Sample.Impl\Sample.Impl.csproj` だけにします。
+`*.Contract` などの隣に、テストのプロジェクトを作ります。例は、アプリが見本（`Sample.*`、フォルダは `sample/`）の場合です。`Sample.Tests/Sample.Tests.csproj`:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- xunit はテスト専用で、配布物には入らない -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.9.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Sample.Impl\Sample.Impl.csproj" />
+  </ItemGroup>
+</Project>
+```
+
+`Sample.Tests/MockDataTests.cs`:
 
 ```csharp
 using System.Runtime.CompilerServices;

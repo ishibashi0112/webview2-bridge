@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 namespace Cavo.TypeGen;
 
-/// <summary>C# の /// コメント（summary）。画面側のエディターにも同じ説明を出すために使う</summary>
+/// <summary>C# の /// コメント（summary）。画面側の型と、人が読む説明書の両方に写す</summary>
 public sealed class DocComments
 {
     private readonly Dictionary<string, string> _summaries;
@@ -32,6 +32,9 @@ public sealed class DocComments
     public string? Of(Type type) => _summaries.GetValueOrDefault($"T:{type.FullName}");
 
     public string? Of(PropertyInfo property) => _summaries.GetValueOrDefault($"P:{property.DeclaringType!.FullName}.{property.Name}");
+
+    /// <summary>enum の値</summary>
+    public string? Of(FieldInfo field) => _summaries.GetValueOrDefault($"F:{field.DeclaringType!.FullName}.{field.Name}");
 
     public string? Of(MethodInfo method)
     {

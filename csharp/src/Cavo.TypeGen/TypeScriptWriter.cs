@@ -12,11 +12,7 @@ public static class TypeScriptWriter
     public static string Write(Assembly contract, DocComments docs)
     {
         var methods = ApiMethod.FindInterfaces(contract).SelectMany(ApiMethod.FromInterface).ToList();
-        var events = contract.GetExportedTypes()
-            .Where(t => t.IsDefined(typeof(BridgeEventAttribute), false))
-            .Select(t => (Name: t.GetCustomAttribute<BridgeEventAttribute>()!.Name, Type: t))
-            .OrderBy(e => e.Name, StringComparer.Ordinal)
-            .ToList();
+        var events = FindEvents(contract);
         CheckNames(methods, events.Select(e => e.Name));
 
         var types = new SortedDictionary<string, ContractType>(StringComparer.Ordinal);
@@ -37,6 +33,13 @@ public static class TypeScriptWriter
         WriteFactory(output, methods);
         return output.Replace("\r\n", "\n").ToString();
     }
+
+    internal static List<(string Name, Type Type)> FindEvents(Assembly contract) =>
+        contract.GetExportedTypes()
+            .Where(t => t.IsDefined(typeof(BridgeEventAttribute), false))
+            .Select(t => (t.GetCustomAttribute<BridgeEventAttribute>()!.Name, t))
+            .OrderBy(e => e.Name, StringComparer.Ordinal)
+            .ToList();
 
     private static void CheckNames(List<ApiMethod> methods, IEnumerable<string> events)
     {

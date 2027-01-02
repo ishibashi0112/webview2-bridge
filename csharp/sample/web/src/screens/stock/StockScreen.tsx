@@ -9,6 +9,7 @@ import { EditPanel } from "./EditPanel.tsx";
 
 const statusLabels: Record<PartStatus, string> = { InStock: "在庫あり", Low: "残りわずか", OutOfStock: "在庫切れ" };
 
+/** 部品の在庫を探し、在庫数と備考を直す。表は CSV で保存できる */
 export default function StockScreen() {
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState<PartStatus | "">("");

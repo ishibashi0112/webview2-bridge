@@ -1,2 +1,4 @@
 # npm に出すときに scripts/build.mjs が作る
 dotnet/
+guide/
+sample/

@@ -447,12 +447,12 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - 二重起動の検出と引数の受け渡しは自作せず `Microsoft.VisualBasic.ApplicationServices.WindowsFormsApplicationBase`（.NET Framework に標準で入っていて、新しい .NET の WinForms にもある）。`Run` は exe のアセンブリから呼ぶ（呼び出し元のアセンブリで「同じアプリか」を決めるので、共通の DLL に入れると全アプリが 1 つに見える）
   - 窓（`ScreenForm`）は全画面で共通。タイトルは画面の `document.title` に合わせ、画面の一覧は `web/src/screens/index.ts` の 1 か所だけに持つ。画面は動的 import なので、開いた画面のコードだけが読み込まれる
   - メモリの目安（Linux の Chromium、見本の画面、ブラウザ部分の PSS。WebView2 の実測ではない）: 1 画面 約 210 MB、5 画面を別々のブラウザ 約 560 MB、5 画面を 1 つのブラウザ 約 360 MB
-- **ログインしている人は C# の `ICurrentUser` だけが知る**。画面からは受け取らない（書き換えられるため）。exe は窓ごとに固定、Web サーバーではリクエストごと。引数の社員番号は打ち替えられるので、本番は Windows のログオン名か、メニューが DB に書く使い捨ての番号にする（`csharp/docs/launch.md`）。今のランチャーが何を渡しているかは未確認
+- **ログインしている人は C# の `ICurrentUser` だけが知る**。画面からは受け取らない（書き換えられるため）。exe は窓ごとに固定、Web サーバーではリクエストごと。引数の社員番号は打ち替えられるので、本番は Windows のログオン名か、メニューが DB に書く使い捨ての番号にする（`csharp/docs/cavo/launch.md`）。今のランチャーが何を渡しているかは未確認
 - **目的の再確認（2026-12-31、利用者）**: VB.NET + WinForms からの移り先として、C# の処理と Web の画面を分けたアプリの骨組みを作る。自分だけでなくほかの人も使え、AI がこの骨組みの流儀で開発できるように、手引きやスキルを同梱する（Next.js のように）。範囲は 2 段階: (1) 会社の PC で見本を動かし、実在の 1 画面を置き換えて社内に見せる、(2) 新しいアプリを 1 コマンドで作れるようにし（手引きも同梱）、作者以外の人が手引きと AI だけで 1 画面作れるようにする。ログイン方式やランチャー、残りの画面の移行は、骨組みを使う各アプリの話として含めない
 - **見せ方（2027-01-01、利用者）**: VB.NET からの移行は作る側の動機で、使う第三者には「C# + WinForms + WebView2 のデスクトップアプリフレームワーク」として見せる。あとから Web アプリにしやすいことは、控えめに触れてよい。そのため `csharp/` の文書とコメントには VB.NET や社内の事情を書かず、`migrate-vb-screen` スキルはリポジトリ直下の `.claude/skills/` に置く（`csharp/` だけを切り出しても付いていかない）。見本の exe は引数なしで画面の一覧が開く
 - **Visual Studio を前提にしない（2027-01-01、利用者）**: VS も designer も使いたくないとの希望。`csharp/` のプロジェクトは最初からすべて SDK スタイルで designer のファイルも無かったが、.sln があったので消した。`.sln` の役目は「まとめてビルドする」だけだったので、`pnpm check`（exe、Web サーバー、テスト）と `pnpm build:exe`（画面 + Release の exe）で足りる。`.slnx` も置かない
   - VS Code の C# Dev Kit は .NET Framework に対応していない（Microsoft の FAQ に明記）。使うのは拡張機能「C#」の方。4.8 の exe のデバッグは launch.json の `type: "clr"` で、64 ビットと portable PDB に限りできるとされる（未確認）。`Sample.Impl` は Web サーバーを通せば新しい .NET として調べられる
-- **AI 向けの手引き**: 毎回読ませる決まりは `csharp/AGENTS.md`（`CLAUDE.md` は `@AGENTS.md` で読み込むだけ）、詳しい決まりは `csharp/docs/`、手順の長い作業だけを `csharp/.claude/skills/`（`add-screen`）に置く。Next.js 16.5 の説明書にある分け方（知識は同梱の説明書と AGENTS.md、スキルは手順のある作業）にならった。人向けと AI 向けに同じ内容を 2 つ書かない
+- **AI 向けの手引き**: 毎回読ませる決まりは `csharp/AGENTS.md`（`CLAUDE.md` は `@AGENTS.md` で読み込むだけ）、詳しい決まりは `csharp/docs/cavo/`、手順の長い作業だけを `csharp/.claude/skills/`（`cavo-add-screen`、`cavo-upgrade`）に置く。Next.js 16.5 の説明書にある分け方（知識は同梱の説明書と AGENTS.md、スキルは手順のある作業）にならった。人向けと AI 向けに同じ内容を 2 つ書かない
   - `add-screen` のとおりに入庫の画面を試しに足し、モックと本物の C# の両方で動くことを確かめた（試作はコミットしていない）。書き忘れは、モックは型チェック、API の登録は起動時のエラーで見つかる。`migrate-vb-screen` の VB の挙動は、VB のコンパイラーで動かして確かめた
   - API の登録は `Sample.Impl/Apis.cs` の 1 か所にした（exe と Web サーバーで共通）。変更後の確認は `pnpm check` の 1 コマンド
 - 入れていないもの: 画面から別の画面を開く機能、`create` コマンド、npm / NuGet の公開、e2e テスト、OpenAPI 出力。必要になってから足す
@@ -470,7 +470,16 @@ Mac でホストをビルドする場合は `<EnableWindowsTargeting>true</Enabl
   - `src/Directory.Build.props` を足した。上のフォルダの `Directory.Build.props` を先に読み、LangVersion 12、Nullable、Mac / Linux 用の `EnableWindowsTargeting` を決める。アプリ側の設定が違っても土台は同じにビルドされる
   - 画面側は `dist/`（JavaScript と型）で配る。リポジトリの中では `exports` が `src/index.ts` のままで、`publishConfig.exports` が公開のときだけ `dist/` に替える。`dist/` と `dotnet/` は `prepack` が作り、git には入れない
   - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`pnpm build:exe`、`pnpm dev` の部品在庫の画面。モジュール登録（test リポジトリ）の写しを tgz に載せ替えた試しで `pnpm check`（テスト 63 件）も通った（コミットは公開の後）
-  - 残り: 手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのまま。新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+  - 残り: 新しいアプリを 1 コマンドで作る雛形（`create-cavo`）は次の段階。公開の手順は `csharp/RELEASING.md`
+- **手引きを npm で届け、説明書をソースから作る（2027-01-02、利用者「ソースを SSoT にして、人間がわかりやすいドキュメントも自動生成したい」「思想や使い方を AI が理解できるよう、Skill や AGENTS.md を適切に整備してほしい。今後もずっと」。@ishibashi0112/cavo 0.5.0）**
+  - 手引きはアプリごとの写しだったので、版を上げても古いままだった。実際にモジュール登録のアプリは 0.3.0 に上げた後も、`mock.md` が無く、エラーの記録の説明も古いままだった。`pnpm cavo sync` が `src/` と同じように `docs/cavo/`、`.claude/skills/cavo-*/`、`AGENTS.md` の `cavo:begin`〜`cavo:end` を書き出し、`--check` が違いを止める。アプリだけの決まりは印の外に書く。印で区切る形は Next.js の `AGENTS.md` と同じ
+  - Next.js のように `node_modules` の中を読ませる形にしなかった理由: 人が GitHub でも読める、版を上げたときに手引きの変わった所が git の差分で見える、スキルはどのみち `.claude/skills/` に要る、確かめる仕組みが `src/` と 1 つで済む。見本のアプリだけは書き出さず、`node_modules/@ishibashi0112/cavo/sample/` を読ませる
+  - 手引きの文は、アプリの名前に頼らない書き方（`*.Impl`、「見本の …」）にした。書き出すときに名前を置き換える案は、1 つのリポジトリに複数のアプリを並べると決められないので見送り
+  - 人が読む説明書 `docs/app.md`（画面、処理、データの項目、通知、利用者に見せるエラー）は、`Cavo.TypeGen` が契約のビルドのたびに作る。契約はリフレクションと `///`、画面は `screens/index.ts` から import をたどって `bridge.x.y` を、エラーは `new BusinessException("...")` を正規表現で拾う。構文解析の部品を足さず、拾えなくてもビルドは止めない。形は Markdown（GitHub と VS Code で図も見え、差分が読め、道具が要らない）
+  - 土台の部品の一覧 `docs/cavo/reference.md` は、`client/scripts/reference.mjs` が `client/src` と `src/` の説明から作る（`pnpm check` の最初）。アプリから使わない public な型は `INTERNAL` に挙げて除く
+  - 手引きがずれたら `client/test/guides.test.ts` が落ちる: リンク切れ、アプリに無いファイルへのリンク、`AGENTS.md` の表に無い文書、使い方がどこにも無い部品、例の import の間違い、今の版の「変わったこと」の書き忘れ。文の中身が正しいかまでは調べられないので、手順はリポジトリ直下のスキル `change-cavo` に置いた（アプリには届けない）
+  - 足した文書: 考え方 `concept.md`（決まりの理由と、どこに書くか）、版ごとの変わったこと `changes.md`（アプリで直すこと）、版を上げるスキル `cavo-upgrade`。`add-screen` は、アプリのスキルと名前がぶつからないよう `cavo-add-screen` に変えた
+  - 確かめたこと（Linux）: tgz を README の手順どおりに入れた新しいアプリで `pnpm cavo sync` → `pnpm check`、`cavo-add-screen` のとおりに入庫の画面を足して Chromium で操作。モジュール登録の写しを 0.3.0 から上げて `pnpm check`（テスト 59 件）と説明書の生成。どちらの試しもコミットしていない
 - **窓を覚える・立て直す・守る（2027-01-02、利用者「Electron や Tauri の良い面もうまく吸収して取り入れて」。@ishibashi0112/cavo 0.5.0）**: Electron の window-state 系の部品・`render-process-gone`・セキュリティの手引き、Tauri の window-state プラグイン・CSP・capabilities を見て、小さな社内アプリにも効く 3 つを既定で入れた。1 コマンドの雛形より先にしたのは、`ScreenForm.cs`・`index.html`・`vite.config.ts` がアプリの持ち物で、後から `cavo sync` しても書き換わらないため
   - 窓を覚える: 位置・大きさ・最大化を画面（`Screen`）ごとに `%LOCALAPPDATA%\アプリ名\windows.json` へ。今あるモニターに収まらなければ寄せ、同じ画面の 2 つ目はずらす。位置の計算（`WindowPlacements.Fit`）は WinForms を知らない `Cavo` に置き、テストした。既定で有効、`RememberWindow = false` で止める
   - 立て直す: 画面のプロセスが落ちたら、窓に理由と［読み直す］を出す。自動では開き直さない（落ち続けると止められず、入力が消えたことにも気づけない）。ダイアログにもしない（落ち続けても窓を閉じられるように）。ブラウザ本体が落ちたときは WebView2 を作り直さず、1 回だけ知らせて窓を閉じる（アプリが `CoreWebView2` に付けたイベントまで付け直すのは難しく、めったに起きないため）。GPU などは WebView2 が自分で作り直す。どれも `ErrorLog` に残す

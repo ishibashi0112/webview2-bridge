@@ -5,12 +5,13 @@
   "packageManager": "pnpm@11.18.0",
   "scripts": {
     "gen": "dotnet build sample/Sample.Contract -v quiet -nologo",
+    "reference": "node client/scripts/reference.mjs",
     "dev": "pnpm --filter sample-web dev",
     "dev:http": "pnpm --filter sample-web dev:http",
     "server": "dotnet run --project sample/Sample.WebHost",
     "build": "pnpm --filter sample-web build",
     "build:exe": "pnpm build && dotnet build sample/Sample.Host -c Release -nologo",
-    "check": "dotnet build sample/Sample.Host -v quiet -nologo && dotnet build sample/Sample.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
+    "check": "pnpm reference && dotnet build sample/Sample.Host -v quiet -nologo && dotnet build sample/Sample.WebHost -v quiet -nologo && pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm --filter @ishibashi0112/cavo test && dotnet test tests/Cavo.Tests -nologo"
   }

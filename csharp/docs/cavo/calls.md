@@ -1,8 +1,18 @@
 # 呼び出し・エラー・通知
 
-画面から C# を呼ぶのは `bridge` だけです。つなぎ先（exe の WebView2、Web サーバー、仮のデータ）は `bridge.ts` が選ぶので、画面のコードは変わりません。
+画面から C# を呼ぶのは `bridge` だけです。つなぎ先は `web/src/bridge.ts` が選ぶので、どれで動かしても画面のコードは同じです。
+
+| 動かし方 | つなぎ先 | 動く C# |
+|---|---|---|
+| exe（`hasWebView2()` が true） | `webView2Transport()` | exe の中の業務の処理 |
+| `pnpm dev` | `mockTransport(createMock)` | 無い。`web/src/mock.ts` の仮のデータ |
+| `pnpm dev:http` と `pnpm server` | `httpTransport({ baseUrl: "/api" })` | Web サーバーの中の、exe と同じ業務の処理 |
+
+C# の側では、`Dispatcher` が呼び出しの名前（`parts.search`）から実装を選びます。アプリが書くのは `Apis.cs` の `Register` の 1 行だけで、書き忘れは起動のときにエラーになります。
 
 ## エラー
+
+呼び出しが失敗すると、どのつなぎ先でも `BridgeError` が投げられます。
 
 | 種類 | C# | 画面 |
 |---|---|---|
@@ -12,7 +22,7 @@
 - 2 つ目の引数は、要求のプロパティの画面側の名前（先頭が小文字）。どの欄の問題でもなければ省く
 - 想定外の例外の内容は画面に出さず（開発モードでは出る）、利用者の PC の `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に残る。書いているのは土台の `WebViewBridge` で、アプリで足すものは無い。アプリ名は `Program.cs` の `AppName` で決める
 - 画面の JavaScript の想定外のエラー（捕まえていない例外と、`catch` していない Promise の失敗）も、exe では同じファイルに残る。業務エラーは残さない。`webView2Transport` がするので、アプリで足すものは無い
-- exe の起動で失敗したときと、窓のスレッドの想定外の例外も同じファイルに残り、ダイアログで知らせる（`docs/launch.md` の「起動で失敗したとき」）
+- exe の起動で失敗したときと、窓のスレッドの想定外の例外も同じファイルに残り、ダイアログで知らせる（[launch.md](launch.md) の「起動で失敗したとき」）
 - 窓を閉じるなど、画面からの呼び出しでない所のエラーは `_bridge.ErrorLog.Write("場所", ex)` で同じファイルに残す
 - 記録には例外の文面がそのまま入る。例外の文面にパスワードや接続文字列を入れない
 - 入力の確認は必ず C# でする。画面側の確認は、早く気づかせるための補助
@@ -23,8 +33,8 @@
 - 同時に呼ばれることがある。実装クラスのフィールドに途中の状態を持たせない
 - 応答の時間切れは既定では無い
 
-ファイル選択などのダイアログは窓のスレッドで開く必要があり、業務の処理（`Sample.Impl`）は WinForms を参照しません。
-`Sample.Impl` に interface（例: `IFilePicker`）を作り、`Sample.Host` で `bridge.RunOnUiThreadAsync(...)` を使って実装して渡します。
+ファイル選択などのダイアログは窓のスレッドで開く必要があり、業務の処理（`*.Impl`）は WinForms を参照しません。
+`*.Impl` に interface（例: `IFilePicker`）を作り、`*.Host` で `bridge.RunOnUiThreadAsync(...)` を使って実装して渡します。
 画面で作ったファイルの保存は土台にあります（下の「ファイルの保存」）。
 
 ## 待っている間の表示
@@ -52,7 +62,7 @@ function load() {
 - 待っている間はボタンを押せなくする。2 回押しても 2 回呼ばない
 - 0.3 秒より早く終わる処理で表示がちらつかないよう、表示は少し遅れて出す（`.busy { animation: busy-show 0s 0.3s both; } @keyframes busy-show { from { visibility: hidden; } }`）
 - 表はそのまま残し、上に薄く重ねるか、件数の横に出す。表を消すと、読み終えたときに画面が跳ねる
-- 進み具合が分かる処理は、通知で `<progress>` を出す（下の「通知」、見本の `screens/stocktake/`）
+- 進み具合が分かる処理は、通知で `<progress>` を出す（下の「通知」、見本の `web/src/screens/stocktake/`）
 
 ## 保存していない変更
 
@@ -72,7 +82,7 @@ useEffect(() => {
 | exe の窓を閉じる | `ScreenForm.cs`。`WebViewBridge.HasUnsavedChanges` を見る |
 | 別の画面へ移る、再読込する、ブラウザのタブを閉じる | ブラウザ標準の確認。文面は変えられない |
 
-画面を移らずに入力欄だけを閉じるときは、`hasUnsaved()` を見て自分で確認を出します（`StockScreen.tsx` の `select`）。
+画面を移らずに入力欄だけを閉じるときは、`hasUnsaved()` を見て自分で確認を出します（見本の `web/src/screens/stock/StockScreen.tsx` の `select`）。
 
 ## 確認・知らせ・入力のダイアログ
 
@@ -90,7 +100,7 @@ const name = await inputDialog("件名を入れてください", { value: "初�
 - 確認は、最初は［キャンセル］が選ばれている。Enter を続けて押しても進まない。進むのが普通の確認だけ `focus: "ok"` にする
 - 見出しは画面の題（`document.title`）。`title` で変え、`title: ""` で消す。左の印は `tone`（`info`・`warn`・`error`・`question`）
 - 続けて呼ぶと、前が閉じてから次が出る。React に頼らないので、画面の外の処理からも呼べる
-- 見た目は `.cavo-dialog` などのクラスで、アプリの CSS が必ず勝つ。色だけなら `--cavo-dialog-info` などの変数で変える（見本の `style.css`）。［キャンセル］には `secondary` のクラスも付く
+- 見た目は `.cavo-dialog` などのクラスで、アプリの CSS が必ず勝つ。色だけなら `--cavo-dialog-info` などの変数で変える（見本の `web/src/style.css`）。［キャンセル］には `secondary` のクラスも付く
 - テストでは `data-testid` の `dialog`・`dialog-message`・`dialog-ok`・`dialog-cancel`・`dialog-input` を使う
 - React で自分のダイアログを書くときは、`showModal()` の後に、最初に選ぶボタンへ `focus()` する。React の `autoFocus` は `showModal()` より先に動くので、先頭のボタンが選ばれてしまう
 
@@ -123,7 +133,7 @@ const result = await saveFile({
 [BridgeEvent("stocktakeProgress")]           // 契約に書く
 public class StocktakeProgress { public int Percent { get; set; } }
 
-_emitter.Emit(new StocktakeProgress { Percent = 50 });   // 実装から送る
+_emitter.Emit(new StocktakeProgress { Percent = 50 });   // 実装から送る。_emitter は、コンストラクターで受け取った IBridgeEmitter
 ```
 
 ```ts

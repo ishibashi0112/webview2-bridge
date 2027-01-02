@@ -28,10 +28,10 @@ description: 既存の VB.NET + WinForms の画面を、csharp/ のフレーム�
 |---|---|
 | SQL、計算、入力の確認、権限 | `csharp/sample/Sample.Impl` |
 | 表示、入力、並べ替え、キー操作 | `csharp/sample/web/src/screens/` |
-| ファイル選択、印刷、機器 | `csharp/sample/Sample.Impl` に interface、`csharp/sample/Sample.Host` に実装（`csharp/docs/calls.md`） |
-| 引数で受け取っていたログイン情報 | `ICurrentUser`（`csharp/docs/launch.md`） |
+| ファイル選択、印刷、機器 | `csharp/sample/Sample.Impl` に interface、`csharp/sample/Sample.Host` に実装（`csharp/docs/cavo/calls.md`） |
+| 引数で受け取っていたログイン情報 | `ICurrentUser`（`csharp/docs/cavo/launch.md`） |
 
-作る順番は `csharp/.claude/skills/add-screen/SKILL.md` のとおりです。
+作る順番は `csharp/.claude/skills/cavo-add-screen/SKILL.md` のとおりです。
 
 ## 3. VB から C# へ移すときの落とし穴
 

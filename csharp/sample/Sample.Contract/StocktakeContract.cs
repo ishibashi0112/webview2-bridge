@@ -27,6 +27,7 @@ namespace Sample.Contract
         /// <summary>0〜100</summary>
         public int Percent { get; set; }
 
+        /// <summary>今数えた部品の品番</summary>
         public string PartNo { get; set; } = "";
     }
 }

@@ -3,7 +3,7 @@ import { bridge } from "../../bridge.ts";
 import { Header } from "../../shared/Header.tsx";
 import { messageOf, yen } from "../../shared/text.ts";
 
-/** 棚卸。時間のかかる処理の進み具合を C# からの通知で受ける例 */
+/** 全部品を数えて、在庫金額の合計を出す。時間のかかる処理の進み具合を、C# からの通知で受ける見本 */
 export default function StocktakeScreen() {
   const [running, setRunning] = useState(false);
   const [percent, setPercent] = useState(0);

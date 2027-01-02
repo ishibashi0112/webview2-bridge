@@ -16,10 +16,16 @@ namespace Sample.Contract
         Task<Part> SaveAsync(SavePartRequest request);
     }
 
+    /// <summary>在庫の状態。在庫数から決まる</summary>
     public enum PartStatus
     {
+        /// <summary>在庫あり（20 個以上）</summary>
         InStock,
+
+        /// <summary>残りわずか（1〜19 個）</summary>
         Low,
+
+        /// <summary>在庫切れ</summary>
         OutOfStock,
     }
 
@@ -38,6 +44,7 @@ namespace Sample.Contract
         /// <summary>単価（円）</summary>
         public decimal UnitPrice { get; set; }
 
+        /// <summary>在庫の状態</summary>
         public PartStatus Status { get; set; }
 
         /// <summary>備考</summary>
@@ -52,6 +59,7 @@ namespace Sample.Contract
 
     public class SearchPartsRequest
     {
+        /// <summary>品番か品名の一部</summary>
         public string? Keyword { get; set; }
 
         /// <summary>この状態だけに絞る</summary>
@@ -60,15 +68,19 @@ namespace Sample.Contract
 
     public class SearchPartsResponse
     {
+        /// <summary>条件に合う部品</summary>
         public List<Part> Items { get; set; } = new List<Part>();
     }
 
     public class SavePartRequest
     {
+        /// <summary>直す部品の品番</summary>
         public string PartNo { get; set; } = "";
 
+        /// <summary>変更後の在庫数。0 以上</summary>
         public int Qty { get; set; }
 
+        /// <summary>変更後の備考。省略すると消す</summary>
         public string? Note { get; set; }
     }
 }
