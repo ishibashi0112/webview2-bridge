@@ -31,6 +31,8 @@
     "bin",
     "lib",
     "dotnet",
+    "guide",
+    "sample",
     "README.md",
     "LICENSE"
   ],
@@ -46,7 +48,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "prepack": "node scripts/build.mjs",
-    "test": "node --test \"test/*.test.ts\"",
+    "test": "node --test --test-force-exit \"test/*.test.ts\"",
     "typecheck": "tsc"
   },
   "devDependencies": {

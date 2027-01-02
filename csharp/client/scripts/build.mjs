@@ -1,21 +1,46 @@
-// npm に出す形を作る。dist/ に画面側の JavaScript と型、dotnet/ に C# の土台の写しを置く（どちらも git には入れない）。
+// npm に出す形を作る。どれも git には入れない。
+//   dist/    画面側の JavaScript と型
+//   dotnet/  C# の土台の写し（cavo sync がアプリの src/ に書き出す）
+//   guide/   手引きの写し（cavo sync がアプリに書き出す）
+//   sample/  見本のアプリの写し（手引きから読む。書き出さない）
 import { execFileSync } from "node:child_process";
-import { cpSync, rmSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { OWNED_DIRS, OWNED_FILES } from "../lib/sync.mjs";
+import { DOTNET_DIRS, DOTNET_FILES, GUIDE_DIRS, readRules } from "../lib/sync.mjs";
+import { writeReference } from "./reference.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const src = resolve(root, "..", "src");
-const dotnet = join(root, "dotnet");
+const repo = resolve(root, "..");
 
-rmSync(join(root, "dist"), { recursive: true, force: true });
-rmSync(dotnet, { recursive: true, force: true });
+for (const dir of ["dist", "dotnet", "guide", "sample"]) rmSync(join(root, dir), { recursive: true, force: true });
 
 execFileSync(process.execPath, [join(root, "node_modules", "typescript", "bin", "tsc"), "-p", join(root, "tsconfig.build.json")], { stdio: "inherit" });
 
-const skip = (/** @type {string} */ path) => !/[\\/](bin|obj|\.vs)([\\/]|$)/.test(path.slice(src.length)) && !path.endsWith(".user");
-for (const dir of OWNED_DIRS) cpSync(join(src, dir), join(dotnet, dir), { recursive: true, filter: skip });
-for (const file of OWNED_FILES) cpSync(join(src, file), join(dotnet, file));
+for (const name of [...DOTNET_DIRS, ...DOTNET_FILES]) copy(join(repo, "src", name), join(root, "dotnet", name));
+copy(join(repo, "sample"), join(root, "sample"));
 
-console.log("dist/ と dotnet/ を作りました。");
+writeReference();
+for (const dir of GUIDE_DIRS) copy(join(repo, dir), join(root, "guide", dir));
+const rules = readRules(readFileSync(join(repo, "AGENTS.md"), "utf8"));
+if (!rules) throw new Error("AGENTS.md に cavo:begin と cavo:end の印がありません");
+mkdirSync(join(root, "guide"), { recursive: true });
+writeFileSync(join(root, "guide", "AGENTS.md"), `${rules}\n`);
+
+console.log("dist/、dotnet/、guide/、sample/ を作りました。");
+
+/**
+ * ビルドの結果、入れたパッケージ、PC ごとの設定（接続文字列などが入る）は写さない
+ * @param {string} from
+ * @param {string} to
+ */
+function copy(from, to) {
+  cpSync(from, to, {
+    recursive: true,
+    filter: (path) => {
+      const names = relative(repo, path).split(sep);
+      const file = names.at(-1) ?? "";
+      return !names.some((n) => ["bin", "obj", "dist", "node_modules", ".vs"].includes(n)) && !file.endsWith(".user") && !file.endsWith(".settings.json");
+    },
+  });
+}

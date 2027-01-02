@@ -2,6 +2,7 @@ namespace Cavo.Tests;
 
 public enum Color
 {
+    /// <summary>赤</summary>
     Red,
     濃い青,
 }
@@ -39,9 +40,11 @@ public class EchoRequest
     public string? Text { get; set; }
 }
 
+/// <summary>こだま（テスト用）。受けた値を返す</summary>
 [BridgeApi("echo")]
 public interface IEchoApi
 {
+    /// <summary>そのまま返す</summary>
     Task<Everything> EverythingAsync(Everything request);
     Task<Child?> FindAsync(EchoRequest request);
     Task<List<int>> Numbers();

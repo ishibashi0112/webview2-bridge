@@ -13,6 +13,7 @@ export interface Part {
   qty: number;
   /** 単価（円） */
   unitPrice: number;
+  /** 在庫の状態 */
   status: PartStatus;
   /** 備考 */
   note?: string;
@@ -22,26 +23,33 @@ export interface Part {
   updatedBy: string;
 }
 
+/** 在庫の状態。在庫数から決まる */
 export const PartStatus = ["InStock", "Low", "OutOfStock"] as const;
 export type PartStatus = (typeof PartStatus)[number];
 
 export interface SavePartRequest {
+  /** 直す部品の品番 */
   partNo: string;
+  /** 変更後の在庫数。0 以上 */
   qty: number;
+  /** 変更後の備考。省略すると消す */
   note?: string;
 }
 
 export interface SearchPartsRequest {
+  /** 品番か品名の一部 */
   keyword?: string;
   /** この状態だけに絞る */
   status?: PartStatus;
 }
 
 export interface SearchPartsResponse {
+  /** 条件に合う部品 */
   items: Part[];
 }
 
 export interface SessionResponse {
+  /** 氏名 */
   userName: string;
 }
 
@@ -49,6 +57,7 @@ export interface SessionResponse {
 export interface StocktakeProgress {
   /** 0〜100 */
   percent: number;
+  /** 今数えた部品の品番 */
   partNo: string;
 }
 
@@ -70,6 +79,7 @@ export interface BridgeApi {
   };
   /** 操作している人 */
   session: {
+    /** この窓を使っている人を返す */
     get(): Promise<SessionResponse>;
   };
   /** 棚卸 */

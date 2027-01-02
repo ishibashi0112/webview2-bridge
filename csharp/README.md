@@ -27,7 +27,8 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 - **画面のライブラリを選べる**: 見本は React。SolidJS などにも替えられる
 - **あとから Web アプリにしやすい**: 画面と処理を分けてあるので、移すときの作り直しが少なく済む
 - **Visual Studio が要らない**: `.sln` も designer のファイルも無い。好きなエディターで書き、`dotnet` と `pnpm` のコマンドでビルドする
-- **AI に任せやすい**: 守る決まりと手順（`AGENTS.md`、スキル）を同梱している
+- **AI に任せやすい**: 考え方、守る決まり、手順（`AGENTS.md`、スキル）を同梱していて、版を上げると一緒に新しくなる
+- **説明書が古くならない**: 人が読む「画面と処理の一覧」を、ビルドのたびにソースから作る（[見本の説明書](docs/app.md)）
 
 ## 外部への依存
 
@@ -53,13 +54,14 @@ const { items } = await bridge.parts.search({ keyword: "軸受" });
 |---|---|---|
 | `src/Cavo` | 呼び出しの振り分け、使える型の決まり、JSON の設定、エラーの記録、設定ファイルの読み込み、ファイルの保存の受け口、窓の位置の記憶。WebView2 も WinForms も知らない（netstandard2.0） | exe に入る |
 | `src/Cavo.WinForms` | exe の起動 `CavoApplication`（二重起動、起動で失敗したときの表示と記録）と、WebView2 とつなぐ `WebViewBridge`（開いた直後の「Loading…」、窓の位置の記憶、画面が止まったときの［読み直す］、「名前を付けて保存」も）（net48） | exe に入る |
-| `src/Cavo.TypeGen` | C# の契約 → TypeScript の型 | 開発 PC だけ |
-| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存と、上の `src/` をアプリに書き出すコマンド。React などに依存しない | 画面に入る |
+| `src/Cavo.TypeGen` | C# の契約 → TypeScript の型と、人が読む説明書 `docs/app.md` | 開発 PC だけ |
+| `client` | npm の `@ishibashi0112/cavo`。画面側の通信路（WebView2 / HTTP / モック）、確認・知らせ・入力のダイアログ、ファイルの保存と、上の `src/` と手引きをアプリに書き出すコマンド。React などに依存しない | 画面に入る |
 | `sample` | 見本のアプリ。1 つの exe に部品在庫と棚卸の 2 画面が入っている | — |
+| `AGENTS.md`、`docs/cavo`、`.claude/skills` | 手引き。人と AI が同じものを読む | — |
 | `tests` | C# のテスト。画面側とコマンドのテストは `client/test` | — |
 | `RELEASING.md` | npm の `@ishibashi0112/cavo` を公開する手順 | — |
 
-作ったアプリには、土台を npm の `@ishibashi0112/cavo` 1 つで届けます。画面側はふつうの npm のパッケージとして使い、C# の土台（`src/`）は `pnpm cavo sync` がアプリの `src/` に書き出します。
+作ったアプリには、土台を npm の `@ishibashi0112/cavo` 1 つで届けます。画面側はふつうの npm のパッケージとして使い、C# の土台（`src/`）と手引きは `pnpm cavo sync` がアプリに書き出します。
 
 ## 動かす
 
@@ -98,22 +100,35 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
 
 | やりたいこと | 読むもの |
 |---|---|
-| 画面や機能を足す | [.claude/skills/add-screen/SKILL.md](.claude/skills/add-screen/SKILL.md) |
-| 契約の書き方、使える型 | [docs/contract.md](docs/contract.md) |
-| エラー、スレッド、通知 | [docs/calls.md](docs/calls.md) |
-| exe の起動、複数の窓、画面が止まったとき、画面に許す機能、操作している人 | [docs/launch.md](docs/launch.md) |
+| なぜこの形なのか、どこに何を書くか | [docs/cavo/concept.md](docs/cavo/concept.md) |
+| 画面や機能を足す | [.claude/skills/cavo-add-screen/SKILL.md](.claude/skills/cavo-add-screen/SKILL.md) |
+| 契約の書き方、使える型 | [docs/cavo/contract.md](docs/cavo/contract.md) |
+| エラー、スレッド、待っている間の表示、ダイアログ、ファイルの保存、通知 | [docs/cavo/calls.md](docs/cavo/calls.md) |
+| 仮のデータ | [docs/cavo/mock.md](docs/cavo/mock.md) |
+| exe の起動、複数の窓、画面が止まったとき、画面に許す機能、操作している人 | [docs/cavo/launch.md](docs/cavo/launch.md) |
+| 部品の一覧（引数と既定値） | [docs/cavo/reference.md](docs/cavo/reference.md) |
+| 版ごとの変わったこと | [docs/cavo/changes.md](docs/cavo/changes.md) |
 
 **AI に頼むとき**は、このフォルダを開いて「在庫の入庫画面を足して」のように頼むだけで済みます。
-[AGENTS.md](AGENTS.md) に守る決まりがあり、AI はそこから上の説明書と手順を読みます。Claude Code は `CLAUDE.md` 経由で同じものを読みます。
+[AGENTS.md](AGENTS.md) に守る決まりがあり、AI はそこから上の文書と手順を読みます。Claude Code は `CLAUDE.md` 経由で同じものを読みます。
 決まりを変えるときは、人向けと AI 向けに分けず、これらの文書を直してください。
+
+### ソースから作る文書
+
+正はいつもソースです。次の 2 つは手で書かず、ソースの説明から作ります。
+
+| 文書 | 読む人 | 元のソース | 作り直すとき |
+|---|---|---|---|
+| `docs/app.md`（[見本のもの](docs/app.md)） | アプリに関わる人。画面、処理、データの項目、通知、利用者に見せるエラーが分かる | 契約の `///`、画面の `/** */`、C# の `BusinessException` | `pnpm gen`、`pnpm check`、C# のビルド |
+| [docs/cavo/reference.md](docs/cavo/reference.md) | Cavo でアプリを作る人と AI | `src/` の `///`、`client/src/` の `/** */` | このリポジトリの `pnpm check` |
 
 ### 自分のアプリを始める
 
-見本を写して、名前を替えて使います。土台（`src/` と `client/`）は写さず、npm の `@ishibashi0112/cavo` から入れます。例は、アプリの名前が `Warehouse` の場合です。
+見本を写して、名前を替えて使います。土台（`src/` と `client/`）と手引き（`AGENTS.md`、`docs/cavo/`、`.claude/`）は写さず、npm の `@ishibashi0112/cavo` から入れます。例は、アプリの名前が `Warehouse` の場合です。
 
-1. 新しいリポジトリに、このフォルダの `sample/`、`docs/`、`.claude/`、`AGENTS.md`、`CLAUDE.md`、`Directory.Build.props`、`global.json`、`.gitignore` を写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
+1. 新しいリポジトリに、このフォルダの `sample/`、`Directory.Build.props`、`global.json`、`.gitignore` を写す（`node_modules`、`bin`、`obj`、`dist` は写さない）
 2. `sample` を `app` に、`Sample.Contract` などの 4 つのフォルダと `.csproj`、`Sample.Host.settings.example.json` を `Warehouse.Contract` などに変える
-3. `app/`、`AGENTS.md`、`docs/`、`.claude/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
+3. `app/` の中の文字を置き換える。`Sample.` は `Warehouse.`、`sample/` は `app/`、`sample-web` は `warehouse-web`
 4. `app/web/package.json` の `"@ishibashi0112/cavo": "workspace:*"` を `"@ishibashi0112/cavo": "catalog:"` にする
 5. 一番上に、次の `package.json` と `pnpm-workspace.yaml` を置く。`@ishibashi0112/cavo` の版は `pnpm-workspace.yaml` の 1 か所で決める
 
@@ -151,21 +166,24 @@ C# の処理を 1 行ずつ止めて調べるときは、`Sample.WebHost` を動
       esbuild: true
     ```
 
-6. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` に C# の土台が書き出される
+6. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` に C# の土台が、`AGENTS.md`、`CLAUDE.md`、`docs/cavo/`、`.claude/skills/` に手引きが書き出される
 7. `Program.cs` の `AppName`（`"Cavo.Sample"`）を、自分のアプリの名前にする。利用者の PC に作るフォルダ（`%LOCALAPPDATA%`）の名前になるので、ほかのアプリと重ならないものにする
-8. `pnpm check` を通す。`src/` も含めて、すべてをコミットする
+8. `AGENTS.md` の初めに、このアプリだけの決まり（何のアプリか、気をつけること）を書く。`cavo:begin` から `cavo:end` までは Cavo のものなので触らない
+9. `pnpm check` を通す。`docs/app.md` ができる。`src/` と手引きも含めて、すべてをコミットする
 
-`src/` は手で直しません。直すと `pnpm check` の最初の `cavo sync --check` が止めます。土台に足りない所があったら、アプリで直さず Cavo 本体に直しを頼みます。
-見本の画面（部品在庫、棚卸）は、書き方の手本として `add-screen` の手順から読まれます。
-自分の画面ができるまで残し、消すときは手順の中の「近い見本」を自分の画面に書き換えます。
+`src/` と手引きは手で直しません。直すと `pnpm check` の最初の `cavo sync --check` が止めます。足りない所があったら、アプリで直さず Cavo 本体に直しを頼みます。
+見本の画面（部品在庫、棚卸）は、自分の画面ができたら消してかまいません。書き方の手本は `node_modules/@ishibashi0112/cavo/sample/` にいつもあります。
 
 ### 土台を新しくする
 
-1. `pnpm-workspace.yaml` の `catalog` で、`@ishibashi0112/cavo` の版を上げる
-2. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` が新しい版に書き直され、git の差分で土台の何が変わったかが分かる
-3. `pnpm check` を通して、`src/` ごとコミットする
+AI に「Cavo を新しくして」と頼むと、`cavo-upgrade` の手順で行います。自分でするときは次のとおりです。
 
-画面側と C# の土台は同じ版になります。手引き（`AGENTS.md`、`docs/`、`.claude/`）はまだ写しのままなので、版の変わり目で手引きが変わったときは、このフォルダから写し直します。
+1. `pnpm-workspace.yaml` の `catalog` で、`@ishibashi0112/cavo` の版を上げる
+2. `pnpm install` の後に `pnpm cavo sync` を実行する。`src/` と手引きが新しい版に書き直され、git の差分で何が変わったかが分かる
+3. `docs/cavo/changes.md` の「アプリで直すこと」を行う
+4. `pnpm check` を通して、`src/` と手引きごとコミットする
+
+画面側、C# の土台、手引きは、いつも同じ版になります。
 
 ## React に縛られない
 

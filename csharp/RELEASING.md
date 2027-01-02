@@ -1,6 +1,6 @@
 # Cavo の公開
 
-npm の `@ishibashi0112/cavo` 1 つを公開します。画面側の通信路（`client/src`）と C# の土台（`src/`）が同じ版で入ります。NuGet には出しません。
+npm の `@ishibashi0112/cavo` 1 つを公開します。画面側の通信路（`client/src`）、C# の土台（`src/`）、手引き（`AGENTS.md` の Cavo の決まり、`docs/cavo/`、`.claude/skills/`）、見本（`sample/`）が同じ版で入ります。NuGet には出しません。
 
 ## 前もって
 
@@ -10,14 +10,14 @@ npm の `@ishibashi0112/cavo` 1 つを公開します。画面側の通信路（
 
 `csharp/` で行います。
 
-1. `client/package.json` の `version` を上げる。C# の土台（`src/`）だけを直したときも上げる
+1. `client/package.json` の `version` を上げる。C# の土台（`src/`）や手引きだけを直したときも上げる。`docs/cavo/changes.md` にその版の「できるようになったこと」と「アプリで直すこと」を書く（無いと `pnpm check` が止める）
 2. `pnpm check` を通す
-3. 中身を確かめる: `pnpm --filter @ishibashi0112/cavo pack --pack-destination artifacts`。tgz に `dist/`、`bin/`、`lib/`、`dotnet/`（`Cavo`、`Cavo.WinForms`、`Cavo.TypeGen`、`Directory.Build.props`）が入り、`bin`・`obj` が入っていないこと
+3. 中身を確かめる: `pnpm --filter @ishibashi0112/cavo pack --pack-destination artifacts`。tgz に `dist/`、`bin/`、`lib/`、`dotnet/`（`Cavo`、`Cavo.WinForms`、`Cavo.TypeGen`、`Directory.Build.props`）、`guide/`（`AGENTS.md`、`docs/cavo/`、`.claude/skills/`）、`sample/` が入り、C# の `bin`・`obj` と `*.settings.json` が入っていないこと
 4. 公開する: `pnpm --filter @ishibashi0112/cavo publish`。main 以外のブランチから出すときは `--no-git-checks` を付ける
 5. 確かめる: `npm view @ishibashi0112/cavo versions` に新しい版がある（公開の直後は数分かかることがある）
 6. タグを付ける: `git tag cavo-v<版> && git push origin cavo-v<版>`
 
-`dist/` と `dotnet/` は公開のたびに作り直すので、git には入れません（`prepack` が `scripts/build.mjs` を動かす）。
+`dist/`、`dotnet/`、`guide/`、`sample/` は公開のたびに作り直すので、git には入れません（`prepack` が `scripts/build.mjs` を動かす）。
 
 ## 注意
 

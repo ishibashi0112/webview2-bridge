@@ -2,6 +2,8 @@
 
 ## 起動
 
+例は見本の exe です。アプリでは自分の exe の名前になります。
+
 ```
 Sample.Host.exe                      画面の一覧を開く
 Sample.Host.exe stock                部品在庫の画面を開く
@@ -51,7 +53,7 @@ Loading = new LoadingOptions { BackColor = ColorTranslator.FromHtml("#f3f6f5"), 
 - `BackColor` は画面の背景（`index.html` の `html { background }`）と、`ForeColor` は `.cavo-loading` の灰色と同じにする。書体の既定は Segoe UI Semibold 15pt で、CSS の `font: 600 20px "Segoe UI"` と同じ大きさ
 - `.cavo-loading` は `#root` の中に置く。React が最初に描くときに消えるので、消す処理は要らない
 - Windows の「アニメーション効果」を切っている PC では、光を流さない（`prefers-reduced-motion`）
-- 押した後の待ちの表示は画面の仕事（`docs/calls.md` の「待っている間の表示」）
+- 押した後の待ちの表示は画面の仕事（[calls.md](calls.md) の「待っている間の表示」）
 
 ## 窓の位置と大きさ
 
@@ -75,7 +77,7 @@ exe が何も出さずに終わることが無いよう、`CavoApplication` が�
 | 先に開いた exe が応答しない | 「先に開いている画面が応答しません」 |
 | 窓を開いた後、窓のスレッドで起きた想定外の例外 | 「想定外のエラーが起きました」。exe は終わらず、ほかの窓の入力は残る |
 
-- どれも `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に残る（`docs/calls.md` のエラーの記録と同じファイル）
+- どれも `%LOCALAPPDATA%\<アプリ名>\logs\error-日付.log` に残る（[calls.md](calls.md) のエラーの記録と同じファイル）
 - 2 回目からの起動は、動いている exe に引数を渡してすぐ終わります。ダイアログを出すのは動いている exe の側です。後ろに隠れないよう、起動された側が前に出す権利を譲り、ダイアログはいちばん手前に出します
 - 利用者が次に何をすればよいかを、`StartupException` の文に書きます。パスワードや接続文字列は入れません
 - 何も出ずに終わったように見えるときは、先に開いた exe が残っていないかを `tasklist | findstr <exe の名前>` で見ます
